@@ -1,6 +1,8 @@
 package dev.yendrrek.staginggroups.uitest
 
 import com.intellij.remoterobot.RemoteRobot
+import com.intellij.remoterobot.fixtures.CommonContainerFixture
+import com.intellij.remoterobot.search.locators.byXpath
 import com.intellij.remoterobot.utils.waitFor
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.AfterEach
@@ -41,6 +43,24 @@ class ChangelistGroupingUiTest {
 
         robot.waitForChangesRows(*GROUPED_ROWS)
         robot.saveReviewScreenshot("changelist-grouped-by-staging-groups")
+    }
+
+    @Test
+    fun `deleting a group from its node in the changelist leaves its files ungrouped`(robot: RemoteRobot) {
+        robot.chooseGroupBy("Staging Groups")
+        robot.waitForChangesRows(*GROUPED_ROWS)
+
+        val tree = robot.changesTree()
+        tree.rightClickRow(tree.rowIndex("Refactor 1 file"))
+        robot.chooseFromContextMenu("Delete Staging Group", screenshot = "changelist-group-node-menu")
+        robot.find(CommonContainerFixture::class.java, byXpath("//div[@title='Delete Staging Group']"), Duration.ofSeconds(10))
+            .button("Delete").click()
+
+        robot.waitForChangesRows(
+            "Changes 6 files", "Feature A 2 files", "Foo.kt src", "Qux.kt src",
+            "Bar.kt src", "Baz.kt src", "README.md ui-test-fixture", "Util.kt src/util",
+            "Unversioned Files 1 file", "Fresh.kt src",
+        )
     }
 
     @Test

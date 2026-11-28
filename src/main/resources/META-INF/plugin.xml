@@ -18,7 +18,9 @@
         <b>Remove Unchanged Files from Staging Groups</b> to clear out files with nothing left to
         commit, or let each commit take its committed files out of their groups.
         <br/><br/>
-        Rename, reorder and delete staging groups in <b>Settings | Version Control | Staging
+        Right-click in the Commit view or the staging area and choose <b>New Staging Group…</b> to
+        create an empty group. Right-click a staging group to rename or delete it; deleting one leaves
+        its files changed, outside any group. Reorder staging groups in <b>Settings | Version Control | Staging
         Groups</b>, where clean-up after a commit can also be switched on.
     ]]></description>
 
@@ -66,7 +68,7 @@
             <add-to-group group-id="ChangesView.GroupBy"/>
         </action>
 
-        <action id="StagingGroups.NewGroup" class="dev.yendrrek.staginggroups.actions.NewStagingGroupAction"/>
+        <action id="StagingGroups.Assign.NewGroup" class="dev.yendrrek.staginggroups.actions.AssignToNewStagingGroupAction"/>
         <action id="StagingGroups.Remove" class="dev.yendrrek.staginggroups.actions.RemoveFromStagingGroupAction"/>
         <action id="StagingGroups.RemoveUnchanged" class="dev.yendrrek.staginggroups.actions.RemoveUnchangedFilesAction"/>
         <action id="StagingGroups.Manage" class="dev.yendrrek.staginggroups.actions.ManageStagingGroupsAction"/>
@@ -74,15 +76,29 @@
         <group id="StagingGroups.Assign" popup="true" class="dev.yendrrek.staginggroups.actions.StagingGroupMenu">
             <group id="StagingGroups.Assign.Choices" class="dev.yendrrek.staginggroups.actions.StagingGroupChoices"/>
             <separator/>
-            <reference ref="StagingGroups.NewGroup"/>
+            <reference ref="StagingGroups.Assign.NewGroup"/>
             <reference ref="StagingGroups.Remove"/>
             <separator/>
             <reference ref="StagingGroups.RemoveUnchanged"/>
             <reference ref="StagingGroups.Manage"/>
-            <add-to-group group-id="ChangesViewPopupMenu" anchor="after" relative-to-action="ChangesView.Move"/>
             <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="VersionControlsGroup"/>
             <!-- Never anchor="first" here: that slot is PrismTabs'. -->
             <add-to-group group-id="EditorTabPopupMenu" anchor="after" relative-to-action="ReopenClosedTab"/>
+        </group>
+
+        <!-- As the platform's changelist actions: New always, Rename and Delete only on staging group nodes. -->
+        <action id="StagingGroups.NewGroup" class="dev.yendrrek.staginggroups.actions.NewStagingGroupAction"/>
+        <action id="StagingGroups.RenameGroup" class="dev.yendrrek.staginggroups.actions.RenameStagingGroupAction"/>
+        <action id="StagingGroups.DeleteGroup" class="dev.yendrrek.staginggroups.actions.DeleteStagingGroupAction"/>
+        <!-- A section of its own, so Delete Staging Group is not read as part of the platform's Delete. -->
+        <group id="StagingGroups.ChangesViewSection">
+            <separator/>
+            <reference ref="StagingGroups.Assign"/>
+            <reference ref="StagingGroups.NewGroup"/>
+            <reference ref="StagingGroups.RenameGroup"/>
+            <reference ref="StagingGroups.DeleteGroup"/>
+            <separator/>
+            <add-to-group group-id="ChangesViewPopupMenu" anchor="after" relative-to-action="ChangesView.Move"/>
         </group>
     </actions>
 </idea-plugin>

@@ -6,10 +6,12 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
+import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.actionSystem.Toggleable
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.InputValidator
+import com.intellij.openapi.ui.TestDialog
 import com.intellij.openapi.ui.TestDialogManager
 import com.intellij.openapi.ui.TestInputDialog
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
@@ -18,16 +20,21 @@ import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.treeStructure.Tree
 import dev.yendrrek.staginggroups.domain.GroupsCommands
 import dev.yendrrek.staginggroups.domain.GroupsState
 import dev.yendrrek.staginggroups.domain.SelectedPath
 import dev.yendrrek.staginggroups.state.StagingGroupsListener
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
 import dev.yendrrek.staginggroups.vcs.ChangedPaths
+import dev.yendrrek.staginggroups.vcs.StagingGroupNode
 import dev.yendrrek.staginggroups.vcs.VcsChangesView
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeText
+import javax.swing.tree.DefaultMutableTreeNode
+import javax.swing.tree.DefaultTreeModel
+import javax.swing.tree.TreePath
 
 /**
  * The **Staging Group** menu acting on a selection in a VCS changes view, such as the staging area,
@@ -55,6 +62,7 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
             TestDialogManager.setTestInputDialog(TestInputDialog.DEFAULT)
+            TestDialogManager.setTestDialog(TestDialog.DEFAULT)
             store.update { GroupsState() }
         } finally {
             super.tearDown()
@@ -77,7 +85,7 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
 
         assertEquals(listOf("Feature A", "auth_flow"), names)
         assertEquals(
-            listOf("StagingGroups.Assign.Choices", null, "StagingGroups.NewGroup", "StagingGroups.Remove", null, "StagingGroups.RemoveUnchanged", "StagingGroups.Manage"),
+            listOf("StagingGroups.Assign.Choices", null, "StagingGroups.Assign.NewGroup", "StagingGroups.Remove", null, "StagingGroups.RemoveUnchanged", "StagingGroups.Manage"),
             menu.getChildren(event).map { ActionManager.getInstance().getId(it) },
         )
     }
@@ -124,7 +132,7 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         assertEquals(mapOf(bar to "a"), store.state.assignments)
     }
 
-    fun `test new staging group creates the group with the selected files in one change`() {
+    fun `test new staging group from the submenu creates the group with the selected files in one change`() {
         var announced = 0
         project.messageBus.connect(testRootDisposable).subscribe(
             StagingGroupsListener.TOPIC,
@@ -136,7 +144,7 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         )
         answerNameDialog("  Docs  ")
 
-        action("StagingGroups.NewGroup").actionPerformed(selecting(foo, bar))
+        action("StagingGroups.Assign.NewGroup").actionPerformed(selecting(foo, bar))
 
         val docs = store.snapshot().groups.last()
         assertEquals("Docs", docs.name)
@@ -145,10 +153,22 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         assertEquals(1, announced)
     }
 
+    fun `test new staging group outside the submenu shows without a selection and creates an empty group`() {
+        val newGroup = action("StagingGroups.NewGroup")
+        assertTrue(updated(newGroup, selecting()).presentation.isEnabledAndVisible)
+        answerNameDialog("Docs")
+
+        // A right-click below the last row keeps the previous selection.
+        newGroup.actionPerformed(selecting(foo, bar))
+
+        assertEquals(listOf("Feature A", "auth_flow", "Docs"), store.snapshot().groups.map { it.name })
+        assertTrue(store.state.assignments.isEmpty())
+    }
+
     fun `test cancelling new staging group changes nothing`() {
         answerNameDialog(null)
 
-        action("StagingGroups.NewGroup").actionPerformed(selecting(foo))
+        action("StagingGroups.Assign.NewGroup").actionPerformed(selecting(foo))
 
         assertEquals(2, store.snapshot().groups.size)
         assertTrue(store.state.assignments.isEmpty())
@@ -217,7 +237,70 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         assertEquals(mapOf(foo to "a", bar to "a"), store.state.assignments)
     }
 
+    fun `test rename and delete show only on staging group nodes, and rename needs exactly one group`() {
+        val rename = action("StagingGroups.RenameGroup")
+        val delete = action("StagingGroups.DeleteGroup")
+
+        assertFalse(updated(rename, selecting(foo)).presentation.isVisible)
+        assertFalse(updated(delete, selecting(foo)).presentation.isVisible)
+        assertTrue(updated(rename, onGroupNodes("a")).presentation.isEnabledAndVisible)
+        assertEquals("Delete Staging Group", updated(delete, onGroupNodes("a")).presentation.text)
+
+        // The same group under Staged and under Unstaged counts once.
+        assertTrue(updated(rename, onGroupNodes("a", "a")).presentation.isEnabled)
+        val twoGroups = onGroupNodes("a", "r")
+        assertTrue(updated(rename, twoGroups).presentation.isVisible)
+        assertFalse(updated(rename, twoGroups).presentation.isEnabled)
+        assertEquals("Delete Staging Groups", updated(delete, twoGroups).presentation.text)
+    }
+
+    fun `test rename renames the selected group, keeping its files`() {
+        store.update { GroupsCommands.assign(it, listOf(foo), "a") }
+        answerNameDialog("  Feature B ")
+
+        action("StagingGroups.RenameGroup").actionPerformed(onGroupNodes("a"))
+
+        assertEquals(listOf("Feature B", "auth_flow"), store.snapshot().groups.map { it.name })
+        assertEquals(mapOf(foo to "a"), store.state.assignments)
+    }
+
+    fun `test deleting an empty group asks nothing`() {
+        // The default test dialog fails the test if shown.
+        action("StagingGroups.DeleteGroup").actionPerformed(onGroupNodes("r"))
+
+        assertEquals(listOf("Feature A"), store.snapshot().groups.map { it.name })
+    }
+
+    fun `test deleting a group holding files asks first, then leaves the files ungrouped`() {
+        store.update { GroupsCommands.assign(GroupsCommands.assign(it, listOf(foo), "a"), listOf(bar), "r") }
+        val delete = action("StagingGroups.DeleteGroup")
+
+        TestDialogManager.setTestDialog(TestDialog.NO)
+        delete.actionPerformed(onGroupNodes("a"))
+        assertEquals(listOf("Feature A", "auth_flow"), store.snapshot().groups.map { it.name })
+
+        TestDialogManager.setTestDialog(TestDialog.OK)
+        delete.actionPerformed(onGroupNodes("a"))
+        assertEquals(listOf("auth_flow"), store.snapshot().groups.map { it.name })
+        assertEquals(0, store.snapshot().groups.single().order)
+        assertEquals(mapOf(bar to "r"), store.state.assignments)
+    }
+
     private fun action(id: String): AnAction = ActionManager.getInstance().getAction(id)
+
+    /** An event from a changes tree with the nodes of the groups [groupIds] selected, a node per ID. */
+    private fun onGroupNodes(vararg groupIds: String): AnActionEvent {
+        val root = DefaultMutableTreeNode()
+        val nodes = groupIds.map { id -> StagingGroupNode(store.snapshot().group(id)!!).also(root::add) }
+        val tree = Tree(DefaultTreeModel(root))
+        tree.selectionPaths = nodes.map { TreePath(arrayOf(root, it)) }.toTypedArray()
+        return TestActionEvent.createTestEvent(
+            SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, project)
+                .add(PlatformCoreDataKeys.CONTEXT_COMPONENT, tree)
+                .build(),
+        )
+    }
 
     private fun assignAction(groupId: String) = AssignToStagingGroupAction(groupId)
 

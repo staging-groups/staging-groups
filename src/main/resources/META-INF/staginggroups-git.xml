@@ -10,7 +10,7 @@
     </projectListeners>
 
     <actions>
-        <reference ref="StagingGroups.Assign">
+        <reference ref="StagingGroups.ChangesViewSection">
             <add-to-group group-id="Git.Stage.Tree.Menu" anchor="after" relative-to-action="Git.Stage.Revert"/>
         </reference>
     </actions>

@@ -4,6 +4,7 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.project.DumbAware
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.InputValidatorEx
 import com.intellij.openapi.ui.Messages
 import dev.yendrrek.staginggroups.StagingGroupsBundle
@@ -12,8 +13,28 @@ import dev.yendrrek.staginggroups.domain.GroupsState
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
 import java.util.UUID
 
-/** Asks for a name, then creates a staging group holding the selected files, if any. */
+/**
+ * Asks for a name, then creates an empty staging group. Ignores the selection, as the platform's
+ * **New Changelist…** does: a right-click below the last row keeps the previous selection.
+ */
 class NewStagingGroupAction : AnAction(), DumbAware {
+
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+    override fun update(e: AnActionEvent) {
+        e.presentation.isEnabledAndVisible = e.project != null
+    }
+
+    override fun actionPerformed(e: AnActionEvent) {
+        createStagingGroup(e.project ?: return, emptyList())
+    }
+}
+
+/**
+ * In the **Staging Group** submenu: asks for a name, then creates a staging group holding the
+ * selected files.
+ */
+class AssignToNewStagingGroupAction : AnAction(), DumbAware {
 
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -24,23 +45,26 @@ class NewStagingGroupAction : AnAction(), DumbAware {
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
         // Read before the dialog: the selection's data context does not outlive it.
-        val targets = e.stagingGroupTargets()
-        val store = StagingGroupsStore.getInstance(project)
-        val name = Messages.showInputDialog(
-            project,
-            StagingGroupsBundle.message("dialog.group.name"),
-            StagingGroupsBundle.message("dialog.new.group.title"),
-            null,
-            "",
-            NameValidator { store.state },
-        ) ?: return
-        store.update { state ->
-            // Another change may have taken the name while the dialog was open.
-            if (GroupsCommands.nameProblem(state, name) != null) return@update state
-            val id = UUID.randomUUID().toString()
-            val created = GroupsCommands.create(state, name, id)
-            GroupsCommands.assign(created, targets, id)
-        }
+        createStagingGroup(project, e.stagingGroupTargets())
+    }
+}
+
+/** Asks for a name, then creates a staging group holding [paths], in one change. */
+private fun createStagingGroup(project: Project, paths: List<String>) {
+    val store = StagingGroupsStore.getInstance(project)
+    val name = Messages.showInputDialog(
+        project,
+        StagingGroupsBundle.message("dialog.group.name"),
+        StagingGroupsBundle.message("dialog.new.group.title"),
+        null,
+        "",
+        NameValidator { store.state },
+    ) ?: return
+    store.update { state ->
+        // Another change may have taken the name while the dialog was open.
+        if (GroupsCommands.nameProblem(state, name) != null) return@update state
+        val id = UUID.randomUUID().toString()
+        GroupsCommands.assign(GroupsCommands.create(state, name, id), paths, id)
     }
 }
 
