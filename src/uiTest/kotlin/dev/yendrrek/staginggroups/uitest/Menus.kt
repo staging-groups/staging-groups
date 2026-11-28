@@ -36,6 +36,23 @@ fun RemoteRobot.chooseFromContextMenu(item: String, screenshot: String? = null) 
     menuItem.click()
 }
 
+/** The texts of the open context menu's visible top-level items, in order, without its submenus'. */
+fun RemoteRobot.contextMenuItems(): List<String> =
+    showingComponent(
+        "//div[@class='ActionMenuItem' or @class='ActionMenu']",
+        "!(component.getParent().getInvoker() instanceof javax.swing.JMenu)",
+    ).callJs<String>(
+        """
+        var items = component.getParent().getComponents()
+        var texts = []
+        for (var i = 0; i < items.length; i++) {
+            if (items[i].isVisible() && items[i] instanceof javax.swing.AbstractButton) texts.push('' + items[i].getText())
+        }
+        '' + texts.join('\n')
+        """,
+        true,
+    ).lines()
+
 /**
  * A component matching [xpath] that is on screen and for which the JavaScript [condition] on
  * `component` holds. Menus hold more than one component per item, some hidden, so a plain find is

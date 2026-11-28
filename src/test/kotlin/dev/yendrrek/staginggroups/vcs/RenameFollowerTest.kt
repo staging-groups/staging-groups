@@ -6,6 +6,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vcs.changes.ChangeListListener
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
+import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -88,6 +89,10 @@ class RenameFollowerTest : BasePlatformTestCase() {
 
     /** A shown, loaded changes view listing the renames the test sets. */
     private class FakeChangesView : VcsChangesView {
+        override val id: String = "fake"
+
+        override fun isViewTree(tree: ChangesTree): Boolean = false
+
         @Volatile
         private var renames: Set<Rename> = emptySet()
         private val listeners = mutableListOf<Runnable>()

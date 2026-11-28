@@ -4,6 +4,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
+import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.vcs.commit.CommitModeManager
 import dev.yendrrek.staginggroups.domain.SelectedPath
 import dev.yendrrek.staginggroups.vcs.ChangedPaths
@@ -12,10 +13,15 @@ import dev.yendrrek.staginggroups.vcs.VcsChangesView
 import git4idea.index.GitStageTracker
 import git4idea.index.GitStageTrackerListener
 import git4idea.index.ui.GitStageDataKeys
+import git4idea.index.ui.GitStageTree
 import git4idea.index.ui.NodeKind
 
 /** The Git staging area: staged, unstaged, untracked and conflicted files. */
 class GitStagingAreaView : VcsChangesView {
+
+    override val id: String get() = "git-staging-area"
+
+    override fun isViewTree(tree: ChangesTree): Boolean = tree is GitStageTree
 
     override fun changedPaths(project: Project): ChangedPaths? {
         if (!showsStagingArea(project)) return null

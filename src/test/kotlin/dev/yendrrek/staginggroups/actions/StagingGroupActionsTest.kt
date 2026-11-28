@@ -15,6 +15,7 @@ import com.intellij.openapi.ui.TestDialog
 import com.intellij.openapi.ui.TestDialogManager
 import com.intellij.openapi.ui.TestInputDialog
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
+import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
@@ -153,13 +154,13 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         assertEquals(1, announced)
     }
 
-    fun `test new staging group outside the submenu shows without a selection and creates an empty group`() {
+    fun `test new staging group outside the submenu shows only without selected files and creates an empty group`() {
         val newGroup = action("StagingGroups.NewGroup")
         assertTrue(updated(newGroup, selecting()).presentation.isEnabledAndVisible)
+        assertFalse(updated(newGroup, selecting(foo)).presentation.isVisible)
         answerNameDialog("Docs")
 
-        // A right-click below the last row keeps the previous selection.
-        newGroup.actionPerformed(selecting(foo, bar))
+        newGroup.actionPerformed(selecting())
 
         assertEquals(listOf("Feature A", "auth_flow", "Docs"), store.snapshot().groups.map { it.name })
         assertTrue(store.state.assignments.isEmpty())
@@ -321,6 +322,10 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
      * [loaded] is whether it has read every repository.
      */
     private class FakeChangesView : VcsChangesView {
+        override val id: String = "fake"
+
+        override fun isViewTree(tree: ChangesTree): Boolean = false
+
         var selection: List<SelectedPath>? = null
         var changed: Set<String>? = null
         var loaded = true

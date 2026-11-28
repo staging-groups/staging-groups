@@ -7,6 +7,7 @@ import com.intellij.openapi.vcs.changes.ChangeListManager
 import com.intellij.openapi.vcs.changes.ui.ChangeListRemoteState
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserChangeListNode
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
+import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.vcs.changes.ui.ChangesGroupingPolicyFactory
 import com.intellij.openapi.vcs.changes.ui.ChangesGroupingSupport
 import com.intellij.openapi.vcs.changes.ui.TreeModelBuilder
@@ -164,6 +165,10 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
 
     /** A changes view whose [section] node lists every group, or not. */
     private class SectionView(private val section: ChangesBrowserNode<*>, private val listsEveryGroup: Boolean) : VcsChangesView {
+        override val id: String = "fake"
+
+        override fun isViewTree(tree: ChangesTree): Boolean = false
+
         override fun changedPaths(project: Project): ChangedPaths? = null
         override fun addChangeListener(project: Project, listener: Runnable, parentDisposable: Disposable) = Unit
         override fun selectedPaths(dataContext: DataContext): List<SelectedPath>? = null

@@ -94,7 +94,26 @@ fun RemoteRobot.setRemoveCommittedFiles(enabled: Boolean) {
         $PLUGIN_PRELUDE
         companion('dev.yendrrek.staginggroups.settings.StagingGroupsSettings').getInstance(project).update(
             new Packages.kotlin.jvm.functions.Function1({
-                invoke: function (state) { return state.copy($enabled) }
+                invoke: function (state) { return state.copy($enabled, state.defaultGroupingApplied) }
+            })
+        )
+        """,
+        true,
+    )
+}
+
+/**
+ * Saves the Commit view trees, by view ID, that the plugin has already grouped by staging group by
+ * default. The trees not listed are grouped the next time they show.
+ */
+fun RemoteRobot.setDefaultGroupingApplied(vararg viewIds: String) {
+    val ids = viewIds.joinToString(", ") { "'$it'" }
+    runJs(
+        """
+        $PLUGIN_PRELUDE
+        companion('dev.yendrrek.staginggroups.settings.StagingGroupsSettings').getInstance(project).update(
+            new Packages.kotlin.jvm.functions.Function1({
+                invoke: function (state) { return state.copy(state.autoCleanup, java.util.Set.of($ids)) }
             })
         )
         """,

@@ -20,6 +20,24 @@ fun RemoteRobot.activateCommitToolWindow() {
     )
 }
 
+/** Hides the Commit tool window of the sandbox's only open project. */
+fun RemoteRobot.hideCommitToolWindow() {
+    runJs(
+        """
+        importClass(com.intellij.openapi.project.ProjectManager)
+        importClass(com.intellij.openapi.wm.ToolWindowManager)
+        var project = ProjectManager.getInstance().getOpenProjects()[0]
+        ToolWindowManager.getInstance(project).getToolWindow('Commit').hide(null)
+        """,
+        true,
+    )
+}
+
+/** The grouping keys the Commit view's changelist tree has switched on. */
+fun RemoteRobot.changesTreeGroupingKeys(): Set<String> =
+    changesTree().callJs<String>("'' + String(component.getGroupingSupport().getGroupingKeys())", true)
+        .removeSurrounding("[", "]").split(", ").filter { it.isNotEmpty() }.toSet()
+
 /**
  * Switches the Git staging area on or off, as applying **Settings | Version Control | Git** does:
  * off, the Commit tool window shows changelists instead.

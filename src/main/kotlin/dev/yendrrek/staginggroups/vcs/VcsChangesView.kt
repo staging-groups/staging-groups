@@ -5,6 +5,7 @@ import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
+import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import dev.yendrrek.staginggroups.domain.SelectedPath
 
 /**
@@ -13,6 +14,12 @@ import dev.yendrrek.staginggroups.domain.SelectedPath
  * its VCS.
  */
 interface VcsChangesView {
+
+    /** Names the view in the plugin's saved settings: never change it. */
+    val id: String
+
+    /** Whether [tree] is the view's tree in the Commit tool window. */
+    fun isViewTree(tree: ChangesTree): Boolean
 
     /** The files the view lists, or `null` while the Commit tool window shows another view. */
     fun changedPaths(project: Project): ChangedPaths?

@@ -7,6 +7,8 @@ import com.intellij.remoterobot.search.locators.byXpath
 import com.intellij.remoterobot.utils.Keyboard
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -38,10 +40,15 @@ class StagingGroupActionsUiTest {
     }
 
     @Test
-    fun `new staging group from the empty space below the rows leaves the selected file ungrouped`(robot: RemoteRobot) {
+    fun `a right-click below the rows clears the selection, and New Staging Group there creates an empty group`(robot: RemoteRobot) {
         val tree = robot.stagingTree()
         tree.clickRow(tree.rowIndex("Bar.kt src"))
         tree.rightClickBelowRows()
+
+        val items = robot.contextMenuItems()
+        assertEquals(0, tree.callJs<Int>("component.getSelectionCount()", true))
+        assertTrue("New Staging Group…" in items) { "no New Staging Group… in $items" }
+        assertFalse("Staging Group" in items) { "Staging Group submenu in $items" }
         robot.chooseFromContextMenu("New Staging Group…", screenshot = "new-staging-group-top-level")
         robot.find(ComponentFixture::class.java, byXpath("//div[@class='MyDialog' and @title='New Staging Group']//div[@class='JTextField']"), Duration.ofSeconds(10))
         Keyboard(robot).enterText("Docs")
@@ -57,6 +64,17 @@ class StagingGroupActionsUiTest {
             mapOf("src/Baz.kt" to "Feature A", "src/Foo.kt" to "Feature A", "src/Qux.kt" to "Feature A"),
             robot.stagingGroupAssignments(),
         )
+    }
+
+    @Test
+    fun `on a file, New Staging Group is only in the Staging Group submenu`(robot: RemoteRobot) {
+        val tree = robot.stagingTree()
+        tree.rightClickRow(tree.rowIndex("Bar.kt src"))
+
+        val items = robot.contextMenuItems()
+        assertTrue("Staging Group" in items) { "no Staging Group submenu in $items" }
+        assertFalse("New Staging Group…" in items) { "top-level New Staging Group… in $items" }
+        robot.saveReviewScreenshot("file-menu")
     }
 
     @Test

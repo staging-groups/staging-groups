@@ -1,3 +1,7 @@
 <component name="StagingGroupsSettings">
   <option name="autoCleanup" value="true" />
+  <defaultGroupingApplied>
+    <view id="changelists" />
+    <view id="git-staging-area" />
+  </defaultGroupingApplied>
 </component>

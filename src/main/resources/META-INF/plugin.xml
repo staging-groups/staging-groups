@@ -9,19 +9,20 @@
         <br/><br/>
         Put changed files into staging groups such as "Feature A" or "Refactor": right-click them in
         the Commit view, the staging area, the Project view or an editor tab and choose
-        <b>Staging Group</b>. Then choose <b>Group By | Staging Groups</b> to see each group as a
-        node under <i>Staged</i> and <i>Unstaged</i>, and stage, unstage or roll back a whole group in
-        one action.
+        <b>Staging Group</b>. <b>Group By | Staging Groups</b>, ticked by default, shows each group
+        as a node under <i>Staged</i> and <i>Unstaged</i>: stage, unstage or roll back a whole group
+        in one action.
         <br/><br/>
         Files keep their staging group when you rename, move or delete them in the IDE, or rename
         them with <code>git mv</code>. Choose
         <b>Remove Unchanged Files from Staging Groups</b> to clear out files with nothing left to
         commit, or let each commit take its committed files out of their groups.
         <br/><br/>
-        Right-click in the Commit view or the staging area and choose <b>New Staging Group…</b> to
-        create an empty group. Right-click a staging group to rename or delete it; deleting one leaves
-        its files changed, outside any group. Reorder staging groups in <b>Settings | Version Control | Staging
-        Groups</b>, where clean-up after a commit can also be switched on.
+        Right-click empty space in the Commit view or the staging area and choose
+        <b>New Staging Group…</b> to create an empty group. Right-click a staging group to rename or
+        delete it; deleting one leaves its files changed, outside any group. Reorder staging groups
+        in <b>Settings | Version Control | Staging Groups</b>, where clean-up after a commit can also
+        be switched on.
     ]]></description>
 
     <resource-bundle>messages.StagingGroupsBundle</resource-bundle>
@@ -42,6 +43,8 @@
         <changesGroupingPolicy key="staging-groups" id="staging-groups" weight="50"
                                implementationClass="dev.yendrrek.staginggroups.vcs.StagingGroupsGroupingPolicy$Factory"/>
 
+        <postStartupActivity implementation="dev.yendrrek.staginggroups.lifecycle.PluginStartup"/>
+
         <checkinHandlerFactory implementation="dev.yendrrek.staginggroups.vcs.RemoveCommittedFilesCheckinHandlerFactory"/>
 
         <projectConfigurable parentId="project.propVCSSupport.Mappings" id="dev.yendrrek.staginggroups.settings" key="configurable.display.name"
@@ -60,6 +63,8 @@
                   topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
         <listener class="dev.yendrrek.staginggroups.vcs.RenameFollower$ChangeListTrigger"
                   topic="com.intellij.openapi.vcs.changes.ChangeListListener"/>
+        <listener class="dev.yendrrek.staginggroups.vcs.DefaultGrouping$ToolWindowTrigger"
+                  topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
     </projectListeners>
 
     <actions>
@@ -86,7 +91,7 @@
             <add-to-group group-id="EditorTabPopupMenu" anchor="after" relative-to-action="ReopenClosedTab"/>
         </group>
 
-        <!-- As the platform's changelist actions: New always, Rename and Delete only on staging group nodes. -->
+        <!-- New only where no file is selected; Rename and Delete only on staging group nodes. -->
         <action id="StagingGroups.NewGroup" class="dev.yendrrek.staginggroups.actions.NewStagingGroupAction"/>
         <action id="StagingGroups.RenameGroup" class="dev.yendrrek.staginggroups.actions.RenameStagingGroupAction"/>
         <action id="StagingGroups.DeleteGroup" class="dev.yendrrek.staginggroups.actions.DeleteStagingGroupAction"/>

@@ -13,7 +13,8 @@ import java.io.File
 /**
  * Resolves a [RemoteRobot] parameter pointed at `runIdeForUiTests`.
  *
- * Before each test it closes leftover popups and raises the IDE frame. After it, a failed test saves
+ * Before each test it closes leftover popups, raises the IDE frame and marks every Commit view as
+ * already grouped by staging group by default. After it, a failed test saves
  * a screenshot to `build/reports/ui-test`, and a passed one still fails if the plugin logged an error
  * to `idea.log` while it ran.
  */
@@ -44,6 +45,9 @@ class RemoteRobotExtension : BeforeTestExecutionCallback, AfterTestExecutionCall
             """,
             true,
         )
+        // Only DefaultGroupingUiTest lets the plugin tick Staging Groups by default: elsewhere it
+        // would happen at a moment the test does not control.
+        remoteRobot.setDefaultGroupingApplied("changelists", "git-staging-area")
     }
 
     override fun afterTestExecution(context: ExtensionContext) {

@@ -4,6 +4,7 @@ import com.intellij.remoterobot.RemoteRobot
 import com.intellij.remoterobot.fixtures.CommonContainerFixture
 import com.intellij.remoterobot.search.locators.byXpath
 import com.intellij.remoterobot.utils.waitFor
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -61,6 +62,20 @@ class ChangelistGroupingUiTest {
             "Bar.kt src", "Baz.kt src", "README.md ui-test-fixture", "Util.kt src/util",
             "Unversioned Files 1 file", "Fresh.kt src",
         )
+    }
+
+    @Test
+    fun `a right-click below the rows of the changelist clears the selection`(robot: RemoteRobot) {
+        robot.chooseGroupBy("Staging Groups")
+        robot.waitForChangesRows(*GROUPED_ROWS)
+        val tree = robot.changesTree()
+        tree.clickRow(tree.rowIndex("Bar.kt src"))
+        tree.rightClickBelowRows()
+
+        val items = robot.contextMenuItems()
+        assertEquals(0, tree.callJs<Int>("component.getSelectionCount()", true))
+        assertTrue("New Staging Group…" in items) { "no New Staging Group… in $items" }
+        robot.saveReviewScreenshot("changelist-empty-space-menu")
     }
 
     @Test

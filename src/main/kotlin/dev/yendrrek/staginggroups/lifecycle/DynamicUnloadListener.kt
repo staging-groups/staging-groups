@@ -4,14 +4,16 @@ import com.intellij.ide.plugins.DynamicPluginListener
 import com.intellij.ide.plugins.IdeaPluginDescriptor
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.extensions.PluginId
+import com.intellij.openapi.project.ProjectManager
 import dev.yendrrek.staginggroups.vcs.StagingGroupsGroupingRelease
 import java.awt.Toolkit
 
 /**
  * Enabling or disabling the plugin without a restart. On load it groups the changes trees by staging
- * group again. On unload it takes the grouping back and drops the clipboard's references to the
- * plugin, so its class loader can go. The platform saves the plugin's state and registers and drops
- * its extensions itself, but rebuilds nothing.
+ * group again and starts [PluginStartup]'s watchers in the open projects. On unload it takes the
+ * grouping back and drops the clipboard's references to the plugin, so its class loader can go. The
+ * platform saves the plugin's state, registers and drops its extensions, and disposes its services
+ * itself, but rebuilds nothing.
  */
 class DynamicUnloadListener : DynamicPluginListener {
 
@@ -22,6 +24,9 @@ class DynamicUnloadListener : DynamicPluginListener {
             StagingGroupsGroupingRelease.restore()
         } catch (e: Exception) {
             thisLogger().warn("Could not group the changes trees by staging group again on load", e)
+        }
+        for (project in ProjectManager.getInstance().openProjects) {
+            if (!project.isDisposed) PluginStartup.start(project)
         }
     }
 

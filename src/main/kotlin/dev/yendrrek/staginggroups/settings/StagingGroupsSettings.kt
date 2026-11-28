@@ -8,15 +8,20 @@ import com.intellij.openapi.components.StoragePathMacros
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.util.xmlb.annotations.OptionTag
+import com.intellij.util.xmlb.annotations.XCollection
 
 /**
  * Persisted Staging Groups settings. [autoCleanup] is **Remove committed files from staging groups**.
+ * [defaultGroupingApplied] names the Commit view trees already grouped by staging group by default,
+ * by `CommitViewTrees.viewId`.
  *
- * Persisted: never rename this class or its properties, or change their XML names. `@OptionTag` is
- * what makes the platform's serialiser store these final fields.
+ * Persisted: never rename this class or its properties, or change their XML names. The annotations
+ * are what make the platform's serialiser store these final fields.
  */
 data class SettingsState(
     @field:OptionTag("autoCleanup") @JvmField val autoCleanup: Boolean = false,
+    @field:XCollection(propertyElementName = "defaultGroupingApplied", elementName = "view", valueAttributeName = "id")
+    @JvmField val defaultGroupingApplied: Set<String> = emptySet(),
 )
 
 /** A project's Staging Groups settings. */

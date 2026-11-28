@@ -9,14 +9,17 @@
 - Staging groups: named groups for changed files, in the Git staging area and in the Commit view's
   changelists.
 - **Group By | Staging Groups** shows each group as a node under *Staged* and *Unstaged*. Stage,
-  unstage or roll back a whole group from its node. *Unstaged*, or the active changelist, lists
-  every group, empty ones too.
+  unstage or roll back a whole group from its node. It is ticked the first time the staging area
+  and the changelists show in a project; unticked, it stays off. *Unstaged*, or the active
+  changelist, lists every group, empty ones too.
 - **Staging Group** context menu in the Commit view, the staging area, the Project view and editor
   tabs: assign files to a group, create a group holding them, take files out of their group. A folder stands for
   the changed files under it.
-- **New Staging Group…** in the Commit view and staging area context menus creates an empty group.
-  **Rename Staging Group…** and **Delete Staging Group** show there on a group node. Deleting a
-  group leaves its files changed and ungrouped.
+- **New Staging Group…** in the Commit view and staging area context menus, opened on empty space,
+  creates an empty group. **Rename Staging Group…** and **Delete Staging Group** show there on a
+  group node. Deleting a group leaves its files changed and ungrouped.
+- A right-click below the last row of the Commit view or the staging area clears the selection, so
+  the context menu acts on nothing there, as in file managers.
 - **Settings | Version Control | Staging Groups**: rename, reorder and delete groups.
 - Files keep their group when renamed, moved or deleted in the IDE, or renamed with `git mv`.
 - **Remove Unchanged Files from Staging Groups**, and the optional setting **Remove committed files

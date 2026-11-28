@@ -5,6 +5,7 @@ import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.changes.ChangeListManager
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
+import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.vcs.checkin.CheckinHandler
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
@@ -100,6 +101,10 @@ class RemoveCommittedFilesCheckinHandlerTest : BasePlatformTestCase() {
     }
 
     private class FakeChangesView : VcsChangesView {
+        override val id: String = "fake"
+
+        override fun isViewTree(tree: ChangesTree): Boolean = false
+
         var changed: ChangedPaths? = null
 
         override fun changedPaths(project: Project): ChangedPaths? = changed
