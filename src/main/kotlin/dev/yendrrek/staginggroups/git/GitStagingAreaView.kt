@@ -48,6 +48,8 @@ class GitStagingAreaView : VcsChangesView {
 
     override fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean = section.userObject == NodeKind.UNSTAGED
 
+    override fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean = section.userObject == NodeKind.STAGED
+
     companion object {
         /**
          * Whether the Commit tool window shows the staging area. Git is the only VCS with a view in

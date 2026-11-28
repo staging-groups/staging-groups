@@ -5,7 +5,7 @@ import com.intellij.util.messages.Topic
 /** Project message-bus listener for changes to staging groups, on any thread. */
 interface StagingGroupsListener {
 
-    /** Groups or file assignments changed. */
+    /** Groups, file assignments, or how the trees show them changed. */
     fun groupsChanged() {}
 
     companion object {

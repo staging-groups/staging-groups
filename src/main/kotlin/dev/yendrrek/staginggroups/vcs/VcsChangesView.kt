@@ -42,6 +42,13 @@ interface VcsChangesView {
      */
     fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean
 
+    /**
+     * Whether [section], a node of the view's tree that files are grouped under, holds the next
+     * commit, such as Git's *Staged*. Its files show without staging groups unless the user chooses
+     * otherwise. Called off the EDT on every tree build.
+     */
+    fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean
+
     companion object {
         val EP_NAME: ExtensionPointName<VcsChangesView> = ExtensionPointName("dev.yendrrek.staginggroups.vcsChangesView")
     }

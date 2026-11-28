@@ -46,7 +46,7 @@ class RemoveCommittedFilesUiTest {
     @Test
     fun `committing the staged files takes out only those left without changes`(robot: RemoteRobot) {
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
             "Fresh.kt src", "README.md ui-test-fixture",
         )

@@ -337,6 +337,8 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         override fun selectedPaths(dataContext: DataContext): List<SelectedPath>? = selection
 
         override fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean = false
+
+        override fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean = false
     }
 
     /** Answers the next input dialogs with [name], validated as the real dialog would; `null` cancels. */

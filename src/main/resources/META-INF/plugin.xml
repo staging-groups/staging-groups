@@ -10,8 +10,9 @@
         Put changed files into staging groups such as "Feature A" or "Refactor": right-click them in
         the Commit view, the staging area, the Project view or an editor tab and choose
         <b>Staging Group</b>. <b>Group By | Staging Groups</b>, ticked by default, shows each group
-        as a node under <i>Staged</i> and <i>Unstaged</i>: stage, unstage or roll back a whole group
-        in one action.
+        as a node under <i>Unstaged</i>: stage, unstage or roll back a whole group in one action.
+        <i>Staged</i> lists its files plainly, as they already make the next commit; they keep their
+        group for when they are unstaged.
         <br/><br/>
         Files keep their staging group when you rename, move or delete them in the IDE, or rename
         them with <code>git mv</code>. Choose
@@ -21,8 +22,8 @@
         Right-click empty space in the Commit view or the staging area and choose
         <b>New Staging Group…</b> to create an empty group. Right-click a staging group to rename or
         delete it; deleting one leaves its files changed, outside any group. Reorder staging groups
-        in <b>Settings | Version Control | Staging Groups</b>, where clean-up after a commit can also
-        be switched on.
+        in <b>Settings | Version Control | Staging Groups</b>, where clean-up after a commit and
+        staging groups under <i>Staged</i> can also be switched on.
     ]]></description>
 
     <resource-bundle>messages.StagingGroupsBundle</resource-bundle>

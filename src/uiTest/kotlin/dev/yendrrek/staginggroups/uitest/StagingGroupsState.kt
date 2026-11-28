@@ -94,7 +94,7 @@ fun RemoteRobot.setRemoveCommittedFiles(enabled: Boolean) {
         $PLUGIN_PRELUDE
         companion('dev.yendrrek.staginggroups.settings.StagingGroupsSettings').getInstance(project).update(
             new Packages.kotlin.jvm.functions.Function1({
-                invoke: function (state) { return state.copy($enabled, state.defaultGroupingApplied) }
+                invoke: function (state) { return state.copy($enabled, state.showGroupsUnderStaged, state.defaultGroupingApplied) }
             })
         )
         """,
@@ -113,7 +113,22 @@ fun RemoteRobot.setDefaultGroupingApplied(vararg viewIds: String) {
         $PLUGIN_PRELUDE
         companion('dev.yendrrek.staginggroups.settings.StagingGroupsSettings').getInstance(project).update(
             new Packages.kotlin.jvm.functions.Function1({
-                invoke: function (state) { return state.copy(state.autoCleanup, java.util.Set.of($ids)) }
+                invoke: function (state) { return state.copy(state.autoCleanup, state.showGroupsUnderStaged, java.util.Set.of($ids)) }
+            })
+        )
+        """,
+        true,
+    )
+}
+
+/** Saves **Show staging groups under Staged** as [enabled]. */
+fun RemoteRobot.setShowGroupsUnderStaged(enabled: Boolean) {
+    runJs(
+        """
+        $PLUGIN_PRELUDE
+        companion('dev.yendrrek.staginggroups.settings.StagingGroupsSettings').getInstance(project).update(
+            new Packages.kotlin.jvm.functions.Function1({
+                invoke: function (state) { return state.copy(state.autoCleanup, $enabled, state.defaultGroupingApplied) }
             })
         )
         """,

@@ -7,6 +7,7 @@ import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
 import com.intellij.openapi.vcs.changes.ui.ChangesGroupingPolicyFactory
 import com.intellij.openapi.vcs.changes.ui.StaticFilePath
 import dev.yendrrek.staginggroups.domain.StagingGroup
+import dev.yendrrek.staginggroups.settings.StagingGroupsSettings
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -15,14 +16,21 @@ import javax.swing.tree.DefaultTreeModel
 /**
  * Puts each assigned file under its staging group's node, above any repository, module or directory
  * grouping. The section new work lands in, such as **Unstaged** or the active changelist, lists every
- * group, so a group with no files there still shows.
+ * group, so a group with no files there still shows. The section holding the next commit, such as
+ * **Staged**, shows no groups unless **Show staging groups under Staged** is on: its files already
+ * make one change.
  *
  * The platform creates one policy per section of each tree build, possibly off the EDT, so it reads
- * one snapshot of the groups taken when it is created.
+ * one snapshot of the groups and settings taken when it is created.
  */
 class StagingGroupsGroupingPolicy(project: Project, private val model: DefaultTreeModel) : BaseChangesGroupingPolicy() {
 
     private val groups = StagingGroupsStore.getInstance(project).snapshot()
+
+    private val showGroupsUnderStaged = StagingGroupsSettings.getInstance(project).snapshot().showGroupsUnderStaged
+
+    /** Whether each section met so far shows no groups. */
+    private val sectionsWithoutGroups = IdentityHashMap<ChangesBrowserNode<*>, Boolean>()
 
     /** The group nodes under each parent node, by group ID. */
     private val groupNodes = IdentityHashMap<ChangesBrowserNode<*>, MutableMap<String, StagingGroupNode>>()
@@ -36,6 +44,7 @@ class StagingGroupsGroupingPolicy(project: Project, private val model: DefaultTr
         subtreeRoot: ChangesBrowserNode<*>,
     ): ChangesBrowserNode<*>? {
         val nextParent = nextPolicy?.getParentNodeFor(nodePath, node, subtreeRoot)
+        if (!showGroupsUnderStaged && sectionsWithoutGroups.getOrPut(subtreeRoot) { holdsNextCommit(subtreeRoot) }) return nextParent
         val parent = nextParent ?: subtreeRoot
         if (parent === subtreeRoot && checkedSections.add(subtreeRoot) && listsEveryGroup(subtreeRoot)) {
             groups.groups.forEach { groupNode(it, parent) }
@@ -67,5 +76,9 @@ class StagingGroupsGroupingPolicy(project: Project, private val model: DefaultTr
         private fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean =
             (section.userObject as? LocalChangeList)?.isDefault == true ||
                 VcsChangesView.EP_NAME.extensionList.any { it.listsEveryGroup(section) }
+
+        /** Whether [section], a node files are grouped under, holds the next commit. */
+        private fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean =
+            VcsChangesView.EP_NAME.extensionList.any { it.holdsNextCommit(section) }
     }
 }

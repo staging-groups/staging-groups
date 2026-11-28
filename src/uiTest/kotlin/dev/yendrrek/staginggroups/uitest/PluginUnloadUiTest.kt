@@ -55,7 +55,7 @@ class PluginUnloadUiTest {
         // the New Staging Group dialog with text selected in it (Linux puts a selection on the
         // primary clipboard), and the settings page.
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 1 file", "Foo.kt src", "Bar.kt src", "Baz.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A", "Baz.kt src", "Fresh.kt src", "Qux.kt src", "README.md ui-test-fixture", "Util.kt src/util",
         )
         val tree = robot.stagingTree()
@@ -92,7 +92,7 @@ class PluginUnloadUiTest {
             unloaded = false
             assertEquals(true, robot.reloadStagingGroups(), "Staging Groups could not be loaded back")
             robot.waitForStagingRows(
-                "Staged 3 files", "Feature A 1 file", "Foo.kt src", "Docs 1 file", "Bar.kt src", "Baz.kt src",
+                "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
                 "Unstaged 5 files", "Feature A", "Docs", "Baz.kt src", "Fresh.kt src", "Qux.kt src", "README.md ui-test-fixture", "Util.kt src/util",
             )
             assertEquals(listOf("Feature A", "Docs"), robot.stagingGroupList())

@@ -47,14 +47,14 @@ class AssignStagingGroupUiTest {
     @Test
     fun `assigning a file in the staging tree moves it to that group at once`(robot: RemoteRobot) {
         val tree = robot.stagingTree()
-        tree.rightClickRow(tree.rowIndex("Bar.kt src"))
+        tree.rightClickRow(tree.rowIndex("Fresh.kt src"))
         robot.chooseFromStagingGroupMenu("Refactor", screenshot = "staging-tree-menu")
 
         robot.waitForStagingRowsWithin(
             REFRESH_LIMIT,
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Refactor 1 file", "Bar.kt src",
-            "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
-            "Fresh.kt src", "README.md ui-test-fixture",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
+            "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 2 files", "Fresh.kt src", "Util.kt src/util",
+            "README.md ui-test-fixture",
         )
     }
 
@@ -82,7 +82,7 @@ class AssignStagingGroupUiTest {
 
         robot.waitForStagingRowsWithin(
             REFRESH_LIMIT,
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
             "Docs 2 files", "Fresh.kt src", "README.md ui-test-fixture",
         )
@@ -100,7 +100,7 @@ class AssignStagingGroupUiTest {
 
         robot.waitForStagingRowsWithin(
             REFRESH_LIMIT,
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor", "Docs 1 file", "Util.kt src/util",
             "Fresh.kt src", "README.md ui-test-fixture",
         )
@@ -128,7 +128,7 @@ class AssignStagingGroupUiTest {
 
         robot.waitForStagingRowsWithin(
             REFRESH_LIMIT,
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor",
             "Fresh.kt src", "README.md ui-test-fixture", "Util.kt src/util",
         )
@@ -138,7 +138,7 @@ class AssignStagingGroupUiTest {
     fun `assigning a deleted file in the staging tree moves it to that group`(robot: RemoteRobot) {
         robot.deleteFromFixture("src/util/Model.kt")
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 6 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
             "Fresh.kt src", "Model.kt src/util", "README.md ui-test-fixture",
         )
@@ -149,7 +149,7 @@ class AssignStagingGroupUiTest {
 
         robot.waitForStagingRowsWithin(
             REFRESH_LIMIT,
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 6 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 2 files", "Model.kt src/util", "Util.kt src/util",
             "Fresh.kt src", "README.md ui-test-fixture",
         )
@@ -164,7 +164,7 @@ class AssignStagingGroupUiTest {
         // The Project view shares the Commit tool window's side: bring the staging tree back to read it.
         robot.activateCommitToolWindow()
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 3 files", "Baz.kt src", "Qux.kt src", "Util.kt src/util", "Refactor",
             "Fresh.kt src", "README.md ui-test-fixture",
         )
@@ -182,7 +182,7 @@ class AssignStagingGroupUiTest {
 
         robot.waitForStagingRowsWithin(
             REFRESH_LIMIT,
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 2 files", "README.md ui-test-fixture",
             "Util.kt src/util", "Fresh.kt src",
         )
@@ -193,7 +193,7 @@ class AssignStagingGroupUiTest {
         val REFRESH_LIMIT: Duration = Duration.ofSeconds(1)
 
         val INITIAL_ROWS = arrayOf(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
             "Fresh.kt src", "README.md ui-test-fixture",
         )

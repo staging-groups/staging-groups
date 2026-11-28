@@ -37,8 +37,22 @@ class ManageStagingGroupsUiTest {
         robot.closeSettingsIfOpen()
         robot.setStagingTreeGrouping("staging-groups", false)
         robot.setStagingTreeGrouping("directory", true)
+        robot.setShowGroupsUnderStaged(false)
         robot.setStagingGroups(emptyMap())
         robot.resetFixtureRepo()
+    }
+
+    @Test
+    fun `ticking Show staging groups under Staged shows group nodes under Staged too`(robot: RemoteRobot) {
+        val settings = robot.openManageStagingGroups()
+        settings.checkBox("Show staging groups under Staged").select()
+        robot.saveReviewScreenshot("settings-show-groups-under-staged")
+        settings.button("OK").click()
+
+        robot.waitForStagingRows(
+            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            *INITIAL_ROWS.dropWhile { it != "Unstaged 5 files" }.toTypedArray(),
+        )
     }
 
     @Test
@@ -77,7 +91,7 @@ class ManageStagingGroupsUiTest {
         settings.button("OK").click()
 
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature B 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Refactor 1 file", "Util.kt src/util", "Feature B 2 files", "Baz.kt src", "Qux.kt src",
             "Fresh.kt src", "README.md ui-test-fixture",
         )
@@ -99,7 +113,7 @@ class ManageStagingGroupsUiTest {
         settings.button("OK").click()
 
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Docs", "Fresh.kt src",
             "README.md ui-test-fixture", "Util.kt src/util",
         )
@@ -109,7 +123,7 @@ class ManageStagingGroupsUiTest {
 
     private companion object {
         val INITIAL_ROWS = arrayOf(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
             "Fresh.kt src", "README.md ui-test-fixture",
         )

@@ -39,6 +39,7 @@ class StagingGroupsGroupingUiTest {
 
     @AfterEach
     fun tearDown(robot: RemoteRobot) {
+        robot.setShowGroupsUnderStaged(false)
         robot.setStagingTreeGrouping("staging-groups", false)
         robot.setStagingTreeGrouping("directory", true)
         robot.setStagingGroups(emptyMap())
@@ -46,16 +47,48 @@ class StagingGroupsGroupingUiTest {
     }
 
     @Test
-    fun `group by staging groups shows group nodes under staged and unstaged`(robot: RemoteRobot) {
+    fun `group by staging groups shows group nodes under Unstaged and a plain list under Staged`(robot: RemoteRobot) {
         robot.chooseGroupBy("Staging Groups")
 
         assertTrue("staging-groups" in robot.stagingTreeGroupingKeys())
+        robot.waitForStagingRows(*GROUPED_ROWS)
+        robot.saveReviewScreenshot("group-by-staging-groups")
+    }
+
+    @Test
+    fun `show staging groups under Staged shows group nodes under Staged too, at once`(robot: RemoteRobot) {
+        robot.chooseGroupBy("Staging Groups")
+        robot.waitForStagingRows(*GROUPED_ROWS)
+
+        robot.setShowGroupsUnderStaged(true)
+
         robot.waitForStagingRows(
             "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
             "Fresh.kt src", "README.md ui-test-fixture",
         )
-        robot.saveReviewScreenshot("group-by-staging-groups")
+        robot.saveReviewScreenshot("group-by-staging-groups-under-staged")
+    }
+
+    @Test
+    fun `staging a grouped file lists it plainly under Staged, and unstaging returns it to its group`(robot: RemoteRobot) {
+        robot.chooseGroupBy("Staging Groups")
+        robot.waitForStagingRows(*GROUPED_ROWS)
+        val tree = robot.stagingTree()
+
+        tree.rightClickRow(tree.rowIndex("Qux.kt src"))
+        robot.chooseFromContextMenu("Stage")
+        robot.waitForStagingRows(
+            "Staged 4 files", "Bar.kt src", "Baz.kt src", "Foo.kt src", "Qux.kt src",
+            "Unstaged 4 files", "Feature A 1 file", "Baz.kt src", "Refactor 1 file", "Util.kt src/util",
+            "Fresh.kt src", "README.md ui-test-fixture",
+        )
+        robot.saveReviewScreenshot("staged-file-without-group")
+        assertEquals("Feature A", robot.stagingGroupAssignments()["src/Qux.kt"])
+
+        tree.rightClickRow(tree.rowIndex("Qux.kt src"))
+        robot.chooseFromContextMenu("Unstage")
+        robot.waitForStagingRows(*GROUPED_ROWS)
     }
 
     @Test
@@ -64,7 +97,7 @@ class StagingGroupsGroupingUiTest {
         robot.chooseGroupBy("Directory")
 
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "src 2 files", "Baz.kt", "Foo.kt", "src 1 file", "Bar.kt",
+            "Staged 3 files", "src 3 files", "Bar.kt", "Baz.kt", "Foo.kt",
             "Unstaged 5 files", "Feature A 2 files", "src 2 files", "Baz.kt", "Qux.kt", "Refactor 1 file", "src/util 1 file", "Util.kt",
             "2 files", "src 1 file", "Fresh.kt", "README.md",
         )
@@ -74,13 +107,9 @@ class StagingGroupsGroupingUiTest {
     @Test
     fun `a group node's tooltip gives its name and file count`(robot: RemoteRobot) {
         robot.chooseGroupBy("Staging Groups")
-        robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
-            "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
-            "Fresh.kt src", "README.md ui-test-fixture",
-        )
+        robot.waitForStagingRows(*GROUPED_ROWS)
 
-        robot.stagingTree().hoverRow("Feature A 2 files", occurrence = 1)
+        robot.stagingTree().hoverRow("Feature A 2 files", occurrence = 0)
 
         robot.find(ComponentFixture::class.java, byXpath("//div[@visible_text=\"Staging group 'Feature A': 2 files\"]"), Duration.ofSeconds(10))
         robot.saveReviewScreenshot("group-node-tooltip")
@@ -89,11 +118,7 @@ class StagingGroupsGroupingUiTest {
     @Test
     fun `staging a group node stages every file in it`(robot: RemoteRobot) {
         robot.chooseGroupBy("Staging Groups")
-        robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
-            "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
-            "Fresh.kt src", "README.md ui-test-fixture",
-        )
+        robot.waitForStagingRows(*GROUPED_ROWS)
 
         val tree = robot.stagingTree()
         tree.hoverRow("Refactor 1 file", occurrence = 0)
@@ -103,6 +128,14 @@ class StagingGroupsGroupingUiTest {
 
         waitFor(Duration.ofSeconds(20), Duration.ofMillis(250), "Util.kt to be staged") { "src/util/Util.kt" in stagedPaths() }
         assertEquals(setOf("src/Foo.kt", "src/Bar.kt", "src/Baz.kt", "src/util/Util.kt"), stagedPaths())
+    }
+
+    private companion object {
+        val GROUPED_ROWS = arrayOf(
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
+            "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 1 file", "Util.kt src/util",
+            "Fresh.kt src", "README.md ui-test-fixture",
+        )
     }
 }
 

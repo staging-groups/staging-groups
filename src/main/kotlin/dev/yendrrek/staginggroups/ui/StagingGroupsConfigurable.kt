@@ -13,7 +13,10 @@ import dev.yendrrek.staginggroups.settings.StagingGroupsSettings
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
 import javax.swing.JLabel
 
-/** **Settings | Version Control | Staging Groups**: clean-up after a commit, and every staging group. */
+/**
+ * **Settings | Version Control | Staging Groups**: clean-up after a commit, groups under *Staged*, and
+ * every staging group.
+ */
 class StagingGroupsConfigurable(project: Project) :
     BoundSearchableConfigurable(StagingGroupsBundle.message("configurable.display.name"), "", ID) {
 
@@ -22,11 +25,17 @@ class StagingGroupsConfigurable(project: Project) :
 
     internal val groupsTable = StagingGroupsTable()
     internal lateinit var removeCommittedFiles: JBCheckBox
+    internal lateinit var showGroupsUnderStaged: JBCheckBox
 
     override fun createPanel(): DialogPanel = panel {
         row(NO_LABEL) {
             removeCommittedFiles = checkBox(StagingGroupsBundle.message("settings.remove.committed.files"))
                 .comment(StagingGroupsBundle.message("settings.remove.committed.files.comment"))
+                .component
+        }
+        row(NO_LABEL) {
+            showGroupsUnderStaged = checkBox(StagingGroupsBundle.message("settings.show.groups.under.staged"))
+                .comment(StagingGroupsBundle.message("settings.show.groups.under.staged.comment"))
                 .component
         }
         group(StagingGroupsBundle.message("settings.groups.title"), true) {
@@ -37,6 +46,7 @@ class StagingGroupsConfigurable(project: Project) :
 
         onReset {
             removeCommittedFiles.isSelected = settings.snapshot().autoCleanup
+            showGroupsUnderStaged.isSelected = settings.snapshot().showGroupsUnderStaged
             groupsTable.reset(store.snapshot().groups)
         }
         onIsModified { editedSettings() != settings.snapshot() || groupsTable.groups() != store.snapshot().groups }
@@ -51,7 +61,8 @@ class StagingGroupsConfigurable(project: Project) :
     /** No help page exists for it. */
     override fun getHelpTopic(): String? = null
 
-    private fun editedSettings(): SettingsState = settings.snapshot().copy(autoCleanup = removeCommittedFiles.isSelected)
+    private fun editedSettings(): SettingsState =
+        settings.snapshot().copy(autoCleanup = removeCommittedFiles.isSelected, showGroupsUnderStaged = showGroupsUnderStaged.isSelected)
 
     companion object {
         const val ID = "dev.yendrrek.staginggroups.settings"

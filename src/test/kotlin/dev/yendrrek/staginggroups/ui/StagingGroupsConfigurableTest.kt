@@ -65,6 +65,17 @@ class StagingGroupsConfigurableTest : BasePlatformTestCase() {
         assertFalse(configurable.isModified)
     }
 
+    fun `test applying show staging groups under Staged saves it`() {
+        assertFalse(configurable.showGroupsUnderStaged.isSelected)
+        configurable.showGroupsUnderStaged.isSelected = true
+        assertTrue(configurable.isModified)
+
+        configurable.apply()
+
+        assertEquals(SettingsState(showGroupsUnderStaged = true), settings.snapshot())
+        assertFalse(configurable.isModified)
+    }
+
     fun `test adding a group saves it on Apply`() {
         answerInputDialogWith("Docs")
 

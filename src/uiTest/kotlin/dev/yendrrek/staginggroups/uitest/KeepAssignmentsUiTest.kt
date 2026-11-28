@@ -29,7 +29,7 @@ class KeepAssignmentsUiTest {
         robot.setStagingTreeGrouping("directory", false)
         robot.setStagingTreeGrouping("staging-groups", true)
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src",
             "Refactor 2 files", "README.md ui-test-fixture", "Util.kt src/util", "Fresh.kt src",
         )
@@ -52,7 +52,7 @@ class KeepAssignmentsUiTest {
 
         robot.activateCommitToolWindow()
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 6 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src",
             "Refactor 3 files", "NOTES.md ui-test-fixture", "README.md ui-test-fixture", "Util.kt src/util", "Fresh.kt src",
         )
@@ -70,7 +70,7 @@ class KeepAssignmentsUiTest {
         )
         robot.activateCommitToolWindow()
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 8 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src",
             "Refactor 3 files", "README.md ui-test-fixture", "Util.kt src/helpers", "Util.kt src/util",
             "Fresh.kt src", "Model.kt src/helpers", "Model.kt src/util",
@@ -84,7 +84,7 @@ class KeepAssignmentsUiTest {
         robot.declineGitConfirmations(2)
 
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 6 files", "Feature A 3 files", "Baz.kt src", "Qux.kt src/util", "Qux.kt src",
             "Refactor 2 files", "README.md ui-test-fixture", "Util.kt src/util", "Fresh.kt src",
         )
@@ -100,7 +100,7 @@ class KeepAssignmentsUiTest {
 
         robot.activateCommitToolWindow()
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src",
             "Refactor 2 files", "README.md ui-test-fixture", "Util.kt src/util", "Fresh.kt src",
         )

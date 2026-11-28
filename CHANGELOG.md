@@ -8,7 +8,9 @@
 
 - Staging groups: named groups for changed files, in the Git staging area and in the Commit view's
   changelists.
-- **Group By | Staging Groups** shows each group as a node under *Staged* and *Unstaged*. Stage,
+- **Group By | Staging Groups** shows each group as a node under *Unstaged*, and *Staged* as one
+  list: staged files already make the next commit, and keep their group for when they are
+  unstaged. The setting **Show staging groups under Staged** shows the groups there too. Stage,
   unstage or roll back a whole group from its node. It is ticked the first time the staging area
   and the changelists show in a project; unticked, it stays off. *Unstaged*, or the active
   changelist, lists every group, empty ones too.

@@ -59,9 +59,9 @@ class PersistenceTest : BasePlatformTestCase() {
     }
 
     fun `test settings survive serialisation and default to clean-up off and no default grouping applied`() {
-        assertEquals(SettingsState(autoCleanup = false, defaultGroupingApplied = emptySet()), SettingsState())
+        assertEquals(SettingsState(autoCleanup = false, showGroupsUnderStaged = false, defaultGroupingApplied = emptySet()), SettingsState())
 
-        val changed = SettingsState(autoCleanup = true, defaultGroupingApplied = setOf("changelists", "git-staging-area"))
+        val changed = SettingsState(autoCleanup = true, showGroupsUnderStaged = true, defaultGroupingApplied = setOf("changelists", "git-staging-area"))
         val element = XmlSerializer.serialize(changed)
 
         assertEquals(changed, XmlSerializer.deserialize(element, SettingsState::class.java))
@@ -71,9 +71,28 @@ class PersistenceTest : BasePlatformTestCase() {
         val element = JDOMUtil.load(javaClass.getResourceAsStream("/saved-state/StagingGroupsSettings.xml")!!)
 
         assertEquals(
-            SettingsState(autoCleanup = true, defaultGroupingApplied = setOf("changelists", "git-staging-area")),
+            SettingsState(autoCleanup = true, showGroupsUnderStaged = true, defaultGroupingApplied = setOf("changelists", "git-staging-area")),
             XmlSerializer.deserialize(element, SettingsState::class.java),
         )
+    }
+
+    fun `test settings announce a change to show staging groups under Staged only`() {
+        val settings = StagingGroupsSettings.getInstance(project)
+        var announced = 0
+        project.messageBus.connect(testRootDisposable).subscribe(
+            StagingGroupsListener.TOPIC,
+            object : StagingGroupsListener {
+                override fun groupsChanged() {
+                    announced++
+                }
+            },
+        )
+
+        settings.update { it.copy(autoCleanup = true) }
+        assertEquals(0, announced)
+        settings.update { it.copy(showGroupsUnderStaged = true) }
+        settings.update { it }
+        assertEquals(1, announced)
     }
 
     fun `test update announces a change once and an unchanged update not at all`() {

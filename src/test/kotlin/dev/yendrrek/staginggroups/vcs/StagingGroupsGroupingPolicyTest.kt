@@ -17,6 +17,8 @@ import com.intellij.vcsUtil.VcsUtil
 import dev.yendrrek.staginggroups.domain.GroupsCommands
 import dev.yendrrek.staginggroups.domain.SelectedPath
 import dev.yendrrek.staginggroups.domain.GroupsState
+import dev.yendrrek.staginggroups.settings.SettingsState
+import dev.yendrrek.staginggroups.settings.StagingGroupsSettings
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
 
 /** The policy builds the expected tree through the platform's own grouping machinery. */
@@ -31,6 +33,15 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
                 .let { GroupsCommands.create(it, "Feature A", id = "a") }
                 .let { GroupsCommands.assign(it, listOf("/p/src/Foo.kt", "/p/src/util/Bar.kt"), "a") }
                 .let { GroupsCommands.assign(it, listOf("/p/src/util/Util.kt"), "r") }
+        }
+        StagingGroupsSettings.getInstance(project).update { SettingsState() }
+    }
+
+    override fun tearDown() {
+        try {
+            StagingGroupsSettings.getInstance(project).update { SettingsState() }
+        } finally {
+            super.tearDown()
         }
     }
 
@@ -111,6 +122,31 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test the section holding the next commit shows no groups`() {
+        assertEquals(
+            """
+            Staged
+              /p/README.md
+              /p/src/util/Util.kt
+            """.trimIndent(),
+            sectionTree(listsEveryGroup = false, "/p/src/util/Util.kt", "/p/README.md", holdsNextCommit = true),
+        )
+    }
+
+    fun `test the section holding the next commit shows groups with files when the setting is on`() {
+        StagingGroupsSettings.getInstance(project).update { it.copy(showGroupsUnderStaged = true) }
+
+        assertEquals(
+            """
+            Staged
+              Refactor
+                /p/src/util/Util.kt
+              /p/README.md
+            """.trimIndent(),
+            sectionTree(listsEveryGroup = false, "/p/src/util/Util.kt", "/p/README.md", holdsNextCommit = true),
+        )
+    }
+
     fun `test the active changelist lists every group`() {
         val active = ChangeListManager.getInstance(project).defaultChangeList
         assertTrue(active.isDefault)
@@ -143,12 +179,14 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
 
     /**
      * The tree of [paths] under one section node, grouped by staging group, where the changes view
-     * says whether that section [listsEveryGroup]. The section is named as the staging area's would be.
+     * says whether that section [listsEveryGroup] and [holdsNextCommit]. The section is named as the
+     * staging area's would be.
      */
-    private fun sectionTree(listsEveryGroup: Boolean, vararg paths: String): String {
+    private fun sectionTree(listsEveryGroup: Boolean, vararg paths: String, holdsNextCommit: Boolean = false): String {
         val builder = TreeModelBuilder(project, grouping(StagingGroupsGroupingPolicy.KEY))
         val section = builder.createTagNode(if (listsEveryGroup) "Unstaged" else "Staged")
-        ExtensionTestUtil.maskExtensions(VcsChangesView.EP_NAME, listOf(SectionView(section, listsEveryGroup)), testRootDisposable)
+        val view = SectionView(section, listsEveryGroup, holdsNextCommit)
+        ExtensionTestUtil.maskExtensions(VcsChangesView.EP_NAME, listOf(view), testRootDisposable)
         builder.setFilePaths(paths.map { VcsUtil.getFilePath(it, false) }, section)
         return render(builder.build().root as ChangesBrowserNode<*>)
     }
@@ -163,8 +201,12 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
         walk(root, 0)
     }.trimEnd()
 
-    /** A changes view whose [section] node lists every group, or not. */
-    private class SectionView(private val section: ChangesBrowserNode<*>, private val listsEveryGroup: Boolean) : VcsChangesView {
+    /** A changes view whose [section] node lists every group, or not, and holds the next commit, or not. */
+    private class SectionView(
+        private val section: ChangesBrowserNode<*>,
+        private val listsEveryGroup: Boolean,
+        private val holdsNextCommit: Boolean,
+    ) : VcsChangesView {
         override val id: String = "fake"
 
         override fun isViewTree(tree: ChangesTree): Boolean = false
@@ -173,5 +215,6 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
         override fun addChangeListener(project: Project, listener: Runnable, parentDisposable: Disposable) = Unit
         override fun selectedPaths(dataContext: DataContext): List<SelectedPath>? = null
         override fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean = listsEveryGroup && section === this.section
+        override fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean = holdsNextCommit && section === this.section
     }
 }

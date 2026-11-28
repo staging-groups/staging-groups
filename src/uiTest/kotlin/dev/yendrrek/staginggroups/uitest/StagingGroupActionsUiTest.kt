@@ -55,7 +55,7 @@ class StagingGroupActionsUiTest {
         Keyboard(robot).enter()
 
         robot.waitForStagingRows(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "backend", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Docs",
             "Fresh.kt src", "README.md ui-test-fixture", "Util.kt src/util",
         )
@@ -90,7 +90,7 @@ class StagingGroupActionsUiTest {
     @Test
     fun `deleting a group holding files asks first, then leaves its files ungrouped`(robot: RemoteRobot) {
         val tree = robot.stagingTree()
-        tree.rightClickRow(tree.rowIndex("Feature A 2 files", occurrence = 1))
+        tree.rightClickRow(tree.rowIndex("Feature A 2 files"))
         robot.chooseFromContextMenu("Delete Staging Group")
         val dialog = robot.find(CommonContainerFixture::class.java, byXpath("//div[@title='Delete Staging Group']"), Duration.ofSeconds(10))
         robot.saveReviewScreenshot("delete-staging-group-dialog")
@@ -120,7 +120,7 @@ class StagingGroupActionsUiTest {
 
     private companion object {
         val INITIAL_ROWS = arrayOf(
-            "Staged 3 files", "Feature A 2 files", "Baz.kt src", "Foo.kt src", "Bar.kt src",
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 5 files", "backend", "Feature A 2 files", "Baz.kt src", "Qux.kt src",
             "Fresh.kt src", "README.md ui-test-fixture", "Util.kt src/util",
         )

@@ -113,5 +113,7 @@ class RenameFollowerTest : BasePlatformTestCase() {
         override fun selectedPaths(dataContext: DataContext): List<SelectedPath>? = null
 
         override fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean = false
+
+        override fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean = false
     }
 }

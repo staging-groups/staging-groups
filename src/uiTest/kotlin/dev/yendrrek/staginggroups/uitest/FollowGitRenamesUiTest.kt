@@ -44,7 +44,7 @@ class FollowGitRenamesUiTest {
             "src/util/Util.kt" to "Refactor", "README.md" to "Refactor", "NOTES.md" to "Refactor",
         )
         robot.waitForStagingRows(
-            "Staged 4 files", "Feature A 1 file", "Foo.kt src", "Refactor 1 file", "NOTES.md - renamed from README.md ui-test-fixture", "Bar.kt src", "Baz.kt src",
+            "Staged 4 files", "Bar.kt src", "Baz.kt src", "Foo.kt src", "NOTES.md - renamed from README.md ui-test-fixture",
             "Unstaged 5 files", "Feature A 1 file", "Qux.kt src", "Refactor 2 files", "NOTES.md ui-test-fixture", "Util.kt src/util",
             "Baz.kt src", "Fresh.kt src",
         )
