@@ -6,9 +6,11 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
+import com.intellij.openapi.actionSystem.KeyboardShortcut
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.actionSystem.Toggleable
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.keymap.ex.KeymapManagerEx
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.InputValidator
 import com.intellij.openapi.ui.TestDialog
@@ -33,6 +35,7 @@ import dev.yendrrek.staginggroups.vcs.VcsChangesView
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeText
+import javax.swing.KeyStroke
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
@@ -101,6 +104,26 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         assertEquals(listOf("No Staging Groups"), entries.map { it.text })
         assertTrue(entries.single().isVisible)
         assertFalse(entries.single().isEnabled)
+    }
+
+    fun `test the menu's shortcut action is enabled only with a selection`() {
+        val showMenu = action("StagingGroups.ShowMenu")
+
+        assertFalse(updated(showMenu, selecting()).presentation.isEnabledAndVisible)
+        assertTrue(updated(showMenu, selecting(foo)).presentation.isEnabledAndVisible)
+    }
+
+    fun `test the menu's shortcut is Ctrl+Alt+Shift+F6, Cmd+Opt+Shift+F6 on macOS, and no bundled keymap binds it to anything else`() {
+        val keymaps = KeymapManagerEx.getInstanceEx()
+        for ((keymapName, keystroke) in listOf("\$default" to "control alt shift F6", "Mac OS X 10.5+" to "meta alt shift F6")) {
+            val keymap = keymaps.getKeymap(keymapName) ?: error("no keymap $keymapName")
+            assertEquals(keymapName, listOf(KeyboardShortcut(KeyStroke.getKeyStroke(keystroke), null)), keymap.getShortcuts("StagingGroups.ShowMenu").toList())
+        }
+        for (keymap in keymaps.allKeymaps) {
+            val shortcuts = keymap.getShortcuts("StagingGroups.ShowMenu")
+            assertTrue(keymap.name, shortcuts.isNotEmpty())
+            shortcuts.forEach { assertEquals(keymap.name, listOf("StagingGroups.ShowMenu"), keymap.getActionIdList(it)) }
+        }
     }
 
     fun `test assigning moves every selected file, counting a file listed twice once, and ticks the group`() {

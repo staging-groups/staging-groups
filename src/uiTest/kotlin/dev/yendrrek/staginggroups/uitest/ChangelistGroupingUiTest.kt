@@ -65,6 +65,21 @@ class ChangelistGroupingUiTest {
     }
 
     @Test
+    fun `the shortcut assigns the files selected in the changelist from a popup`(robot: RemoteRobot) {
+        robot.chooseGroupBy("Staging Groups")
+        robot.waitForChangesRows(*GROUPED_ROWS)
+        robot.changesTree().selectRows(robot, "Bar.kt src", "Baz.kt src")
+        robot.chooseFromStagingGroupPopup("Refactor", screenshot = "changelist-staging-group-popup")
+
+        robot.waitForChangesRows(
+            "Changes 6 files", "Feature A 2 files", "Foo.kt src", "Qux.kt src",
+            "Refactor 3 files", "Bar.kt src", "Baz.kt src", "Util.kt src/util",
+            "README.md ui-test-fixture",
+            "Unversioned Files 1 file", "Fresh.kt src",
+        )
+    }
+
+    @Test
     fun `a right-click below the rows of the changelist clears the selection`(robot: RemoteRobot) {
         robot.chooseGroupBy("Staging Groups")
         robot.waitForChangesRows(*GROUPED_ROWS)

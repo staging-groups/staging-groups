@@ -27,6 +27,26 @@ fun RemoteRobot.chooseFromStagingGroupMenu(item: String, screenshot: String? = n
 }
 
 /**
+ * Presses Ctrl+Alt+Shift+F6, the **Staging Group** popup's shortcut, and chooses [item] there by
+ * typing it, as a list popup ignores the robot's clicks. Saves a review screenshot named
+ * [screenshot] while the popup is open, when given.
+ */
+fun RemoteRobot.chooseFromStagingGroupPopup(item: String, screenshot: String? = null) {
+    Keyboard(this).hotKey(KeyEvent.VK_CONTROL, KeyEvent.VK_ALT, KeyEvent.VK_SHIFT, KeyEvent.VK_F6)
+    showingComponent(STAGING_GROUP_POPUP_LIST)
+    if (screenshot != null) saveReviewScreenshot(screenshot)
+    Keyboard(this).enterText(item)
+    Keyboard(this).enter()
+    waitFor(Duration.ofSeconds(5), Duration.ofMillis(100), "the Staging Group popup to close") {
+        findAll(ComponentFixture::class.java, byXpath(STAGING_GROUP_POPUP_LIST)).none { it.callJs("component.isShowing()", true) }
+    }
+}
+
+/** The list of the open popup titled **Staging Group**. */
+private const val STAGING_GROUP_POPUP_LIST =
+    "//div[@class='HeavyWeightWindow' and .//div[@visible_text='Staging Group']]//div[@class='MyList']"
+
+/**
  * In the open context menu, clicks the top-level [item]. Saves a review screenshot named
  * [screenshot] while the menu is open, when given.
  */

@@ -1,0 +1,29 @@
+# Staging Groups
+
+IntelliJ Platform plugin that puts changed files into named staging groups, such as "Feature A" or
+"Refactor", in the Git staging area and the Commit view's changelists.
+
+## Use
+
+| To | Do |
+|---|---|
+| Assign files to a staging group | Select them in the Commit view, the staging area or the Project view, or open one in the editor, then press **Ctrl+Alt+Shift+F6** (**⌘⌥⇧F6** on macOS) and choose the group. The same choices are in the **Staging Group** context menu. |
+| Show the groups | **Group By \| Staging Groups**, ticked by default. Each group is a node under *Unstaged*. |
+| Stage, unstage or roll back a group | Select its node and use the usual action. |
+| Create an empty group | Right-click empty space in the Commit view or the staging area and choose **New Staging Group…**. |
+| Rename or delete a group | Right-click its node. |
+| Reorder groups, change clean-up after a commit | **Settings \| Version Control \| Staging Groups**. |
+
+Change the shortcut in **Settings | Keymap**, under **Plugins | Staging Groups | Assign to Staging
+Group…**.
+
+## Limitations
+
+### Files cannot be dragged onto a staging group
+
+The platform owns drag and drop in both trees. The staging area accepts drops only on *Staged* and
+*Unstaged*, and the changelist view only on changelists. The IntelliJ Platform offers no extension
+point to add a drop target to these trees, and each tree holds a single drop handler that is private
+to the platform. Supporting drops on a group would mean replacing that handler through undocumented
+internals, which any IDE update can break, taking the platform's own drag-to-stage with it. Use the
+shortcut instead: it works on the same selection a drag would.

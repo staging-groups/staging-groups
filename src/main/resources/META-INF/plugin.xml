@@ -9,7 +9,8 @@
         <br/><br/>
         Put changed files into staging groups such as "Feature A" or "Refactor": right-click them in
         the Commit view, the staging area, the Project view or an editor tab and choose
-        <b>Staging Group</b>. <b>Group By | Staging Groups</b>, ticked by default, shows each group
+        <b>Staging Group</b>, or select them and press <b>Ctrl+Alt+Shift+F6</b> (<b>⌘⌥⇧F6</b> on
+        macOS). <b>Group By | Staging Groups</b>, ticked by default, shows each group
         as a node under <i>Unstaged</i>: stage, unstage or roll back a whole group in one action.
         <i>Staged</i> lists its files plainly, as they already make the next commit; they keep their
         group for when they are unstaged.
@@ -91,6 +92,11 @@
             <!-- Never anchor="first" here: that slot is PrismTabs'. -->
             <add-to-group group-id="EditorTabPopupMenu" anchor="after" relative-to-action="ReopenClosedTab"/>
         </group>
+
+        <!-- Beside F6, Move to Another Changelist. Free in every bundled keymap; macOS reads it as Cmd+Opt+Shift+F6. -->
+        <action id="StagingGroups.ShowMenu" class="dev.yendrrek.staginggroups.actions.ShowStagingGroupMenuAction">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift F6"/>
+        </action>
 
         <!-- New only where no file is selected; Rename and Delete only on staging group nodes. -->
         <action id="StagingGroups.NewGroup" class="dev.yendrrek.staginggroups.actions.NewStagingGroupAction"/>

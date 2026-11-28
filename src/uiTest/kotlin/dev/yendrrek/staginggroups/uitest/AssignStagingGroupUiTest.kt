@@ -59,6 +59,35 @@ class AssignStagingGroupUiTest {
     }
 
     @Test
+    fun `the shortcut assigns the files selected in the staging tree from a popup`(robot: RemoteRobot) {
+        val tree = robot.stagingTree()
+        tree.selectRows(robot, "Fresh.kt src", "README.md ui-test-fixture")
+        robot.chooseFromStagingGroupPopup("Refactor", screenshot = "staging-group-popup")
+
+        robot.waitForStagingRowsWithin(
+            REFRESH_LIMIT,
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
+            "Unstaged 5 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src",
+            "Refactor 3 files", "Fresh.kt src", "README.md ui-test-fixture", "Util.kt src/util",
+        )
+    }
+
+    @Test
+    fun `the shortcut assigns the file open in the editor`(robot: RemoteRobot) {
+        robot.openInEditor("src/Fresh.kt")
+        robot.find(ComponentFixture::class.java, byXpath("//div[@class='EditorComponentImpl' and @accessiblename='Editor for Fresh.kt']"), Duration.ofSeconds(10))
+            .click()
+        robot.chooseFromStagingGroupPopup("Feature A", screenshot = "staging-group-popup-editor")
+
+        robot.waitForStagingRowsWithin(
+            REFRESH_LIMIT,
+            "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
+            "Unstaged 5 files", "Feature A 3 files", "Baz.kt src", "Fresh.kt src", "Qux.kt src",
+            "Refactor 1 file", "Util.kt src/util", "README.md ui-test-fixture",
+        )
+    }
+
+    @Test
     fun `new staging group takes every selected file and refuses a name in use`(robot: RemoteRobot) {
         val tree = robot.stagingTree()
         tree.selectRows(robot, "Fresh.kt src", "README.md ui-test-fixture")

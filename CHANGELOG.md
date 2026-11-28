@@ -17,6 +17,8 @@
 - **Staging Group** context menu in the Commit view, the staging area, the Project view and editor
   tabs: assign files to a group, create a group holding them, take files out of their group. A folder stands for
   the changed files under it.
+- **Ctrl+Alt+Shift+F6** (**⌘⌥⇧F6** on macOS) opens the **Staging Group** menu as a popup for the
+  selected files, or the file open in the editor.
 - **New Staging Group…** in the Commit view and staging area context menus, opened on empty space,
   creates an empty group. **Rename Staging Group…** and **Delete Staging Group** show there on a
   group node. Deleting a group leaves its files changed and ungrouped.
