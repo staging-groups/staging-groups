@@ -10,8 +10,8 @@ IntelliJ Platform plugin that puts changed files into named staging groups, such
 | Assign files to a staging group | Select them in the Commit view, the staging area or the Project view, or open one in the editor, then press **Ctrl+Alt+Shift+F6** (**⌘⌥⇧F6** on macOS) and choose the group. The same choices are in the **Staging Group** context menu. |
 | Show the groups | **Group By \| Staging Groups**, ticked by default. Each group is a node under *Unstaged*. |
 | Stage, unstage or roll back a group | Select its node and use the usual action. |
-| Create an empty group | Right-click empty space in the Commit view or the staging area and choose **New Staging Group…**. |
-| Rename or delete a group | Right-click its node. |
+| Create a group | Right-click in the Commit view or the staging area and choose **New Staging Group…** for an empty group, or **Staging Group \| Move to New Staging Group…** to move the selected files into it. |
+| Rename or delete a group | Select its node and press the keys that rename a changelist, **F2** or **Shift+F6**, or **Delete** (**⌘⌫** on macOS). Or right-click it. Deleting a group leaves its files changed, outside any group. |
 | Reorder groups, change clean-up after a commit | **Settings \| Version Control \| Staging Groups**. |
 
 Change the shortcut in **Settings | Keymap**, under **Plugins | Staging Groups | Assign to Staging

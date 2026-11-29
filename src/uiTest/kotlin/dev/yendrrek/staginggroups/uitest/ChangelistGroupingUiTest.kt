@@ -3,6 +3,7 @@ package dev.yendrrek.staginggroups.uitest
 import com.intellij.remoterobot.RemoteRobot
 import com.intellij.remoterobot.fixtures.CommonContainerFixture
 import com.intellij.remoterobot.search.locators.byXpath
+import com.intellij.remoterobot.utils.Keyboard
 import com.intellij.remoterobot.utils.waitFor
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import java.awt.event.KeyEvent
 import java.time.Duration
 
 /** **Group By | Staging Groups** in the Commit view's changelists, with the staging area off. */
@@ -77,6 +79,39 @@ class ChangelistGroupingUiTest {
             "README.md ui-test-fixture",
             "Unversioned Files 1 file", "Fresh.kt src",
         )
+    }
+
+    @Test
+    fun `F2 on a group node in the changelist renames the group, not the changelist`(robot: RemoteRobot) {
+        robot.chooseGroupBy("Staging Groups")
+        robot.waitForChangesRows(*GROUPED_ROWS)
+        val tree = robot.changesTree()
+        tree.clickRow(tree.rowIndex("Refactor 1 file"))
+        Keyboard(robot).key(KeyEvent.VK_F2)
+        val dialog = robot.find(CommonContainerFixture::class.java, byXpath("//div[@class='MyDialog' and @title='Rename Staging Group']"), Duration.ofSeconds(10))
+        Keyboard(robot).selectAll()
+        Keyboard(robot).enterText("Cleanup")
+        dialog.button("OK").click()
+
+        robot.waitForChangesRows(*GROUPED_ROWS.map { if (it == "Refactor 1 file") "Cleanup 1 file" else it }.toTypedArray())
+    }
+
+    @Test
+    fun `Delete on a group node in the changelist deletes the group, keeping its files on disk`(robot: RemoteRobot) {
+        robot.chooseGroupBy("Staging Groups")
+        robot.waitForChangesRows(*GROUPED_ROWS)
+        val tree = robot.changesTree()
+        tree.clickRow(tree.rowIndex("Refactor 1 file"))
+        Keyboard(robot).key(KeyEvent.VK_DELETE)
+        robot.find(CommonContainerFixture::class.java, byXpath("//div[@title='Delete Staging Group']"), Duration.ofSeconds(10))
+            .button("Delete").click()
+
+        robot.waitForChangesRows(
+            "Changes 6 files", "Feature A 2 files", "Foo.kt src", "Qux.kt src",
+            "Bar.kt src", "Baz.kt src", "README.md ui-test-fixture", "Util.kt src/util",
+            "Unversioned Files 1 file", "Fresh.kt src",
+        )
+        assertTrue(fixtureRepo.resolve("src/util/Util.kt").exists()) { "Delete removed the group's file" }
     }
 
     @Test

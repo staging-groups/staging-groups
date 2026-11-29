@@ -14,16 +14,16 @@ import dev.yendrrek.staginggroups.state.StagingGroupsStore
 import java.util.UUID
 
 /**
- * Asks for a name, then creates an empty staging group. Shown only while no file is selected, such
- * as after a right-click below the last row: on files, the **Staging Group** submenu's
- * [AssignToNewStagingGroupAction] creates a group holding them instead.
+ * Asks for a name, then creates an empty staging group, whatever is selected, as the platform's
+ * **New Changelist…** does. The **Staging Group** submenu's [AssignToNewStagingGroupAction] creates
+ * a group holding the selected files instead.
  */
 class NewStagingGroupAction : AnAction(), DumbAware {
 
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabledAndVisible = e.project != null && e.stagingGroupTargets().isEmpty()
+        e.presentation.isEnabledAndVisible = e.project != null
     }
 
     override fun actionPerformed(e: AnActionEvent) {
@@ -32,8 +32,8 @@ class NewStagingGroupAction : AnAction(), DumbAware {
 }
 
 /**
- * In the **Staging Group** submenu: asks for a name, then creates a staging group holding the
- * selected files.
+ * **Move to New Staging Group…** in the **Staging Group** submenu: asks for a name, then creates a
+ * staging group holding the selected files.
  */
 class AssignToNewStagingGroupAction : AnAction(), DumbAware {
 

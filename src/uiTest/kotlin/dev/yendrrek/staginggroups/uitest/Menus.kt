@@ -16,7 +16,7 @@ import java.time.Duration
  */
 fun RemoteRobot.chooseFromStagingGroupMenu(item: String, screenshot: String? = null) {
     showingComponent("//div[@class='ActionMenu' and @text='Staging Group']").click()
-    // The top-level menu has its own New Staging Group… item, showing too.
+    // Only the submenu's item: a top-level item can share its text, and menus keep hidden copies.
     val menuItem = showingComponent(
         "//div[@class='ActionMenuItem' and @text='$item']",
         "component.getParent().getInvoker() instanceof javax.swing.JMenu" +

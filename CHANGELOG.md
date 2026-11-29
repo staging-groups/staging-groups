@@ -15,13 +15,15 @@
   and the changelists show in a project; unticked, it stays off. *Unstaged*, or the active
   changelist, lists every group, empty ones too.
 - **Staging Group** context menu in the Commit view, the staging area, the Project view and editor
-  tabs: assign files to a group, create a group holding them, take files out of their group. A folder stands for
-  the changed files under it.
+  tabs: assign files to a group, move them to a new group, take files out of their group. A folder
+  stands for the changed files under it.
 - **Ctrl+Alt+Shift+F6** (**⌘⌥⇧F6** on macOS) opens the **Staging Group** menu as a popup for the
   selected files, or the file open in the editor.
-- **New Staging Group…** in the Commit view and staging area context menus, opened on empty space,
-  creates an empty group. **Rename Staging Group…** and **Delete Staging Group** show there on a
-  group node. Deleting a group leaves its files changed and ungrouped.
+- **New Staging Group…** in the Commit view and staging area context menus creates an empty group,
+  whatever is selected. **Rename Staging Group…** and **Delete Staging Group** show there on a
+  group node, and take its keys: **F2** or **Shift+F6** renames the group and **Delete** deletes it,
+  where the platform would rename the enclosing changelist or delete the group's files. Deleting a
+  group leaves its files changed and ungrouped.
 - A right-click below the last row of the Commit view or the staging area clears the selection, so
   the context menu acts on nothing there, as in file managers.
 - **Settings | Version Control | Staging Groups**: rename, reorder and delete groups.

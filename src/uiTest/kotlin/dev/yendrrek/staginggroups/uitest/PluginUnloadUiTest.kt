@@ -61,7 +61,7 @@ class PluginUnloadUiTest {
         val tree = robot.stagingTree()
         tree.clickRow(tree.rowIndex("Bar.kt src"))
         tree.rightClickRow(tree.rowIndex("Bar.kt src"))
-        robot.chooseFromStagingGroupMenu("New Staging Group…")
+        robot.chooseFromStagingGroupMenu("Move to New Staging Group…")
         val dialog = robot.find(CommonContainerFixture::class.java, byXpath("//div[@class='MyDialog' and @title='New Staging Group']"), Duration.ofSeconds(10))
         Keyboard(robot).enterText("Docs")
         Keyboard(robot).selectAll()

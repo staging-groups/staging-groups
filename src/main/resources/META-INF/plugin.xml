@@ -20,11 +20,11 @@
         <b>Remove Unchanged Files from Staging Groups</b> to clear out files with nothing left to
         commit, or let each commit take its committed files out of their groups.
         <br/><br/>
-        Right-click empty space in the Commit view or the staging area and choose
-        <b>New Staging Group…</b> to create an empty group. Right-click a staging group to rename or
-        delete it; deleting one leaves its files changed, outside any group. Reorder staging groups
-        in <b>Settings | Version Control | Staging Groups</b>, where clean-up after a commit and
-        staging groups under <i>Staged</i> can also be switched on.
+        Right-click in the Commit view or the staging area and choose <b>New Staging Group…</b> to
+        create an empty group. Select a staging group and press <b>F2</b> to rename it or
+        <b>Delete</b> to delete it, or right-click it; deleting one leaves its files changed, outside
+        any group. Reorder staging groups in <b>Settings | Version Control | Staging Groups</b>,
+        where clean-up after a commit and staging groups under <i>Staged</i> can also be switched on.
     ]]></description>
 
     <resource-bundle>messages.StagingGroupsBundle</resource-bundle>
@@ -48,6 +48,8 @@
         <postStartupActivity implementation="dev.yendrrek.staginggroups.lifecycle.PluginStartup"/>
 
         <checkinHandlerFactory implementation="dev.yendrrek.staginggroups.vcs.RemoveCommittedFilesCheckinHandlerFactory"/>
+
+        <actionPromoter implementation="dev.yendrrek.staginggroups.actions.StagingGroupActionPromoter"/>
 
         <projectConfigurable parentId="project.propVCSSupport.Mappings" id="dev.yendrrek.staginggroups.settings" key="configurable.display.name"
                              nonDefaultProject="true" instance="dev.yendrrek.staginggroups.ui.StagingGroupsConfigurable"/>
@@ -98,10 +100,13 @@
             <keyboard-shortcut keymap="$default" first-keystroke="control alt shift F6"/>
         </action>
 
-        <!-- New only where no file is selected; Rename and Delete only on staging group nodes. -->
+        <!-- New always creates an empty group; Rename and Delete show only on staging group nodes and
+             take the keys of renaming a changelist and of Delete, ahead of the platform's actions. -->
         <action id="StagingGroups.NewGroup" class="dev.yendrrek.staginggroups.actions.NewStagingGroupAction"/>
-        <action id="StagingGroups.RenameGroup" class="dev.yendrrek.staginggroups.actions.RenameStagingGroupAction"/>
-        <action id="StagingGroups.DeleteGroup" class="dev.yendrrek.staginggroups.actions.DeleteStagingGroupAction"/>
+        <action id="StagingGroups.RenameGroup" class="dev.yendrrek.staginggroups.actions.RenameStagingGroupAction"
+                use-shortcut-of="ChangesView.Rename"/>
+        <action id="StagingGroups.DeleteGroup" class="dev.yendrrek.staginggroups.actions.DeleteStagingGroupAction"
+                use-shortcut-of="$Delete"/>
         <!-- A section of its own, so Delete Staging Group is not read as part of the platform's Delete. -->
         <group id="StagingGroups.ChangesViewSection">
             <separator/>

@@ -92,7 +92,7 @@ class AssignStagingGroupUiTest {
         val tree = robot.stagingTree()
         tree.selectRows(robot, "Fresh.kt src", "README.md ui-test-fixture")
         tree.rightClickRow(tree.rowIndex("README.md ui-test-fixture"))
-        robot.chooseFromStagingGroupMenu("New Staging Group…")
+        robot.chooseFromStagingGroupMenu("Move to New Staging Group…")
 
         val dialogXpath = "//div[@class='MyDialog' and @title='New Staging Group']"
         val name = robot.find(JTextFieldFixture::class.java, byXpath("$dialogXpath//div[@class='JTextField']"), Duration.ofSeconds(10))
@@ -122,7 +122,7 @@ class AssignStagingGroupUiTest {
     fun `a staging group whose last file moves to a new group stays under Unstaged`(robot: RemoteRobot) {
         val tree = robot.stagingTree()
         tree.rightClickRow(tree.rowIndex("Util.kt src/util"))
-        robot.chooseFromStagingGroupMenu("New Staging Group…")
+        robot.chooseFromStagingGroupMenu("Move to New Staging Group…")
         robot.find(ComponentFixture::class.java, byXpath("//div[@class='MyDialog' and @title='New Staging Group']//div[@class='JTextField']"), Duration.ofSeconds(10))
         Keyboard(robot).enterText("Docs")
         Keyboard(robot).enter()
@@ -137,7 +137,7 @@ class AssignStagingGroupUiTest {
     }
 
     @Test
-    fun `with no staging groups the menu says so, disabled, above New Staging Group`(robot: RemoteRobot) {
+    fun `with no staging groups the menu says so, disabled, above Move to New Staging Group`(robot: RemoteRobot) {
         robot.setStagingGroups(emptyMap())
         val tree = robot.stagingTree()
         tree.rightClickRow(tree.rowIndex("Bar.kt src"))

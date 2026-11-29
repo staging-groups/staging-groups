@@ -126,6 +126,29 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test the submenu's new staging group says it moves the selected files`() {
+        assertEquals("Move to New Staging Group…", updated(action("StagingGroups.Assign.NewGroup"), selecting(foo)).presentation.text)
+    }
+
+    fun `test rename and delete staging group take the keys of renaming a changelist and of Delete`() {
+        val keymap = KeymapManagerEx.getInstanceEx().getKeymap("\$default") ?: error("no default keymap")
+
+        assertEquals(keymap.getShortcuts("ChangesView.Rename").toList(), keymap.getShortcuts("StagingGroups.RenameGroup").toList())
+        assertEquals(keymap.getShortcuts("\$Delete").toList(), keymap.getShortcuts("StagingGroups.DeleteGroup").toList())
+        assertTrue(keymap.getShortcuts("StagingGroups.RenameGroup").isNotEmpty())
+        assertTrue(keymap.getShortcuts("StagingGroups.DeleteGroup").isNotEmpty())
+    }
+
+    fun `test rename and delete staging group come before the platform's actions on the same keys`() {
+        val rename = action("StagingGroups.RenameGroup")
+        val delete = action("StagingGroups.DeleteGroup")
+        val platform = listOf(action("ChangesView.Rename"), action("\$Delete"))
+
+        val promoted = StagingGroupActionPromoter().promote(platform + listOf(rename, delete), SimpleDataContext.getProjectContext(project))
+
+        assertEquals(listOf(rename, delete), promoted)
+    }
+
     fun `test assigning moves every selected file, counting a file listed twice once, and ticks the group`() {
         store.update { GroupsCommands.assign(it, listOf(bar), "r") }
         val featureA = assignAction("a")
@@ -177,13 +200,13 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         assertEquals(1, announced)
     }
 
-    fun `test new staging group outside the submenu shows only without selected files and creates an empty group`() {
+    fun `test new staging group outside the submenu always shows and creates an empty group, leaving selected files alone`() {
         val newGroup = action("StagingGroups.NewGroup")
         assertTrue(updated(newGroup, selecting()).presentation.isEnabledAndVisible)
-        assertFalse(updated(newGroup, selecting(foo)).presentation.isVisible)
+        assertTrue(updated(newGroup, selecting(foo)).presentation.isEnabledAndVisible)
         answerNameDialog("Docs")
 
-        newGroup.actionPerformed(selecting())
+        newGroup.actionPerformed(selecting(foo))
 
         assertEquals(listOf("Feature A", "auth_flow", "Docs"), store.snapshot().groups.map { it.name })
         assertTrue(store.state.assignments.isEmpty())
