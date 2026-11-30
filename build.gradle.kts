@@ -340,6 +340,10 @@ intellijPlatformTesting {
             "-Dide.mac.file.chooser.native=false",
         )
 
+        // A local copy: a lambda reading the top-level property captures the build script, which
+        // the configuration cache cannot store.
+        val fixtureRepo = uiTestFixtureRepo
+
         // Application settings every UI-test sandbox starts with (the Git staging area enabled).
         val sandboxConfigSeed = layout.projectDirectory.dir("src/uiTest/sandbox-config")
         fun PrepareSandboxTask.seedSandboxConfig() {
@@ -352,7 +356,7 @@ intellijPlatformTesting {
         register("runIdeForUiTests") {
             task {
                 dependsOn(createUiTestFixtureRepo)
-                argumentProviders += CommandLineArgumentProvider { listOf(uiTestFixtureRepo.get().asFile.absolutePath) }
+                argumentProviders += CommandLineArgumentProvider { listOf(fixtureRepo.get().asFile.absolutePath) }
                 jvmArgumentProviders += CommandLineArgumentProvider { uiTestIdeArgs }
             }
             prepareSandboxTask { seedSandboxConfig() }
@@ -381,7 +385,7 @@ intellijPlatformTesting {
             )
             task {
                 dependsOn(createUiTestFixtureRepo)
-                argumentProviders += CommandLineArgumentProvider { listOf(uiTestFixtureRepo.get().asFile.absolutePath) }
+                argumentProviders += CommandLineArgumentProvider { listOf(fixtureRepo.get().asFile.absolutePath) }
                 jvmArgumentProviders += CommandLineArgumentProvider { uiTestIdeArgs }
             }
             prepareSandboxTask { seedSandboxConfig() }
