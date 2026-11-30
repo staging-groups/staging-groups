@@ -9,13 +9,14 @@ import javax.swing.JTree
 
 /**
  * The staging groups whose nodes are selected in the changes tree the event comes from, each once
- * and in display order, as they are now. Empty without a project, or outside a changes tree.
+ * and in display order, as they are now. Empty outside a changes tree, or while the staging area is
+ * not shown.
  *
  * Reads the tree's selection, so call it on the EDT. Changes trees publish no data key for a
  * selected group node.
  */
 internal fun AnActionEvent.selectedStagingGroups(): List<StagingGroup> {
-    val project = project ?: return emptyList()
+    val project = stagingAreaProject() ?: return emptyList()
     val tree = getData(PlatformCoreDataKeys.CONTEXT_COMPONENT) as? JTree ?: return emptyList()
     val ids = tree.selectionPaths.orEmpty().mapNotNullTo(HashSet()) { (it.lastPathComponent as? StagingGroupNode)?.group?.id }
     if (ids.isEmpty()) return emptyList()

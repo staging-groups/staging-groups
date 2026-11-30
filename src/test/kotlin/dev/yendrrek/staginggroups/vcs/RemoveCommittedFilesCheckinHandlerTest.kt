@@ -1,23 +1,18 @@
 package dev.yendrrek.staginggroups.vcs
 
-import com.intellij.openapi.Disposable
-import com.intellij.openapi.actionSystem.DataContext
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.changes.ChangeListManager
-import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
-import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.vcs.checkin.CheckinHandler
-import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import dev.yendrrek.staginggroups.domain.GroupsCommands
 import dev.yendrrek.staginggroups.domain.GroupsState
-import dev.yendrrek.staginggroups.domain.SelectedPath
+import dev.yendrrek.staginggroups.git.ChangedPaths
+import dev.yendrrek.staginggroups.git.FakeStagingArea
 import dev.yendrrek.staginggroups.settings.SettingsState
 import dev.yendrrek.staginggroups.settings.StagingGroupsSettings
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
 
-/** **Remove committed files from staging groups** around a commit, against a fake changes view. */
+/** **Remove committed files from staging groups** around a commit, against a fake staging area. */
 class RemoveCommittedFilesCheckinHandlerTest : BasePlatformTestCase() {
 
     private val committed = "/p/Committed.kt"
@@ -27,17 +22,17 @@ class RemoveCommittedFilesCheckinHandlerTest : BasePlatformTestCase() {
 
     private val store get() = StagingGroupsStore.getInstance(project)
     private val settings get() = StagingGroupsSettings.getInstance(project)
-    private val changesView = FakeChangesView()
+    private lateinit var stagingArea: FakeStagingArea
 
     override fun setUp() {
         super.setUp()
-        ExtensionTestUtil.maskExtensions(VcsChangesView.EP_NAME, listOf(changesView), testRootDisposable)
+        stagingArea = FakeStagingArea.install(project, testRootDisposable)
         // The light project is shared by every test class: start from one group.
         store.update {
             val group = GroupsCommands.create(GroupsState(), "Feature A", "a")
             GroupsCommands.assign(group, listOf(committed, partlyCommitted, notCommitted, assignedAhead), "a")
         }
-        changesView.changed = ChangedPaths(setOf(committed, partlyCommitted, notCommitted, "/p/Ungrouped.kt"), emptySet(), isLoaded = true)
+        stagingArea.changed = ChangedPaths(setOf(committed, partlyCommitted, notCommitted, "/p/Ungrouped.kt"), emptySet(), isLoaded = true)
     }
 
     override fun tearDown() {
@@ -65,9 +60,19 @@ class RemoveCommittedFilesCheckinHandlerTest : BasePlatformTestCase() {
         assertSame(before, store.state)
     }
 
-    fun `test nothing changes while the changes view is still loading`() {
+    fun `test nothing changes while the staging area is still loading`() {
         settings.update { it.copy(autoCleanup = true) }
-        changesView.changed = ChangedPaths(emptySet(), emptySet(), isLoaded = false)
+        stagingArea.changed = ChangedPaths(emptySet(), emptySet(), isLoaded = false)
+        val before = store.state
+
+        commit(changedAfter = emptySet())
+
+        assertSame(before, store.state)
+    }
+
+    fun `test a commit made while the changelists show changes nothing`() {
+        settings.update { it.copy(autoCleanup = true) }
+        stagingArea.shown = false
         val before = store.state
 
         commit(changedAfter = emptySet())
@@ -81,40 +86,22 @@ class RemoveCommittedFilesCheckinHandlerTest : BasePlatformTestCase() {
         val handler = RemoveCommittedFilesCheckinHandler(project)
 
         assertEquals(CheckinHandler.ReturnResult.COMMIT, handler.beforeCheckin())
-        changesView.changed = ChangedPaths(emptySet(), emptySet(), isLoaded = true)
+        stagingArea.changed = ChangedPaths(emptySet(), emptySet(), isLoaded = true)
         handler.checkinFailed(emptyList())
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
 
         assertSame(before, store.state)
     }
 
-    /** Runs a successful commit after which the view lists [changedAfter], and waits for the handler. */
+    /** Runs a successful commit after which the staging area lists [changedAfter], and waits for the handler. */
     private fun commit(changedAfter: Set<String>) {
         val handler = RemoveCommittedFilesCheckinHandler(project)
         assertEquals(CheckinHandler.ReturnResult.COMMIT, handler.beforeCheckin())
-        changesView.changed = ChangedPaths(changedAfter, emptySet(), isLoaded = changesView.changed?.isLoaded ?: true)
+        stagingArea.changed = ChangedPaths(changedAfter, emptySet(), isLoaded = stagingArea.changed.isLoaded)
         handler.checkinSuccessful()
         // The handler acts after the change list's update; a callback queued behind its own runs after it.
         var handled = false
         ChangeListManager.getInstance(project).invokeAfterUpdate(true) { handled = true }
         PlatformTestUtil.waitWithEventsDispatching("the handler to run after the change list's update", { handled }, 10)
-    }
-
-    private class FakeChangesView : VcsChangesView {
-        override val id: String = "fake"
-
-        override fun isViewTree(tree: ChangesTree): Boolean = false
-
-        var changed: ChangedPaths? = null
-
-        override fun changedPaths(project: Project): ChangedPaths? = changed
-
-        override fun addChangeListener(project: Project, listener: Runnable, parentDisposable: Disposable) = Unit
-
-        override fun selectedPaths(dataContext: DataContext): List<SelectedPath>? = null
-
-        override fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean = false
-
-        override fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean = false
     }
 }

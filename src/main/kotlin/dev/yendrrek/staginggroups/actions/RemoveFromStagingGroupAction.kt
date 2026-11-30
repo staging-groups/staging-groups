@@ -13,7 +13,7 @@ class RemoveFromStagingGroupAction : AnAction(), DumbAware {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
-        val project = e.project
+        val project = e.stagingAreaProject()
         e.presentation.isVisible = project != null
         if (project == null) return
         val snapshot = StagingGroupsStore.getInstance(project).snapshot()

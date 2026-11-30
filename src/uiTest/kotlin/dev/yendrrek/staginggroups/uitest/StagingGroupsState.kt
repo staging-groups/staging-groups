@@ -103,8 +103,8 @@ fun RemoteRobot.setRemoveCommittedFiles(enabled: Boolean) {
 }
 
 /**
- * Saves the Commit view trees, by view ID, that the plugin has already grouped by staging group by
- * default. The trees not listed are grouped the next time they show.
+ * Saves the trees, by view ID, that the plugin has already grouped by staging group by default. The
+ * staging area's tree, `git-staging-area`, is grouped the next time it shows unless listed.
  */
 fun RemoteRobot.setDefaultGroupingApplied(vararg viewIds: String) {
     val ids = viewIds.joinToString(", ") { "'$it'" }

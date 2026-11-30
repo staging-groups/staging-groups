@@ -13,8 +13,8 @@ import dev.yendrrek.staginggroups.state.StagingGroupsListener
 
 /**
  * Persisted Staging Groups settings. [autoCleanup] is **Remove committed files from staging groups**,
- * [showGroupsUnderStaged] is **Show staging groups under Staged**. [defaultGroupingApplied] names the Commit view trees already grouped by staging group by default,
- * by `CommitViewTrees.viewId`.
+ * [showGroupsUnderStaged] is **Show staging groups under Staged**. [defaultGroupingApplied] names the
+ * trees already grouped by staging group by default, by `StagingTrees.VIEW_ID`.
  *
  * Persisted: never rename this class or its properties, or change their XML names. The annotations
  * are what make the platform's serialiser store these final fields.

@@ -5,13 +5,14 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.vcs.changes.ui.ChangesTree
+import dev.yendrrek.staginggroups.git.StagingTrees
 import java.awt.AWTEvent
 import java.awt.event.MouseEvent
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.SwingUtilities
 
 /**
- * Clears a Commit view tree's selection when it is right-clicked below its last row, as file
+ * Clears the staging area tree's selection when it is right-clicked below its last row, as file
  * managers do, so the context menu acts on what is under the pointer rather than on rows selected
  * earlier. Sees the press before the tree and its menu do.
  */
@@ -32,7 +33,7 @@ class EmptySpaceRightClick : Disposable {
         // Queued mouse events come from the window; the tree is the component under the pointer.
         val source = event.component ?: return false
         val tree = SwingUtilities.getDeepestComponentAt(source, event.x, event.y) as? ChangesTree ?: return false
-        if (CommitViewTrees.viewId(tree) == null) return false
+        if (!StagingTrees.isStagingTree(tree)) return false
         val y = SwingUtilities.convertPoint(source, event.point, tree).y
         if (isBelowLastRow(tree, y)) tree.clearSelection()
         return false

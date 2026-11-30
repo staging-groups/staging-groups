@@ -8,17 +8,18 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ex.ToolWindowManagerListener
 import com.intellij.vcs.commit.CommitModeManager
+import dev.yendrrek.staginggroups.git.StagingTrees
 import dev.yendrrek.staginggroups.settings.StagingGroupsSettings
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Ticks **Group By | Staging Groups** in each Commit view tree of a project the first time the tree
- * shows, once per view: unticked afterwards, it stays off. Without groups it changes nothing in the
- * tree, and off by default the staging groups seem not to work.
+ * Ticks **Group By | Staging Groups** in the staging area the first time it shows in a project, once:
+ * unticked afterwards, it stays off. Without groups it changes nothing in the tree, and off by
+ * default the staging groups seem not to work.
  *
  * The platform has no default for a grouping, nor an event for a new changes tree. Checks the trees
- * when the Commit tool window shows, and when the commit mode switches between the staging area and
- * the changelists, which replaces the tree.
+ * when the Commit tool window shows, and when the commit mode switches to the staging area, which
+ * builds its tree.
  */
 @Service(Service.Level.PROJECT)
 class DefaultGrouping(private val project: Project) : Disposable {
@@ -39,13 +40,10 @@ class DefaultGrouping(private val project: Project) : Disposable {
 
     private fun apply() {
         val settings = StagingGroupsSettings.getInstance(project)
-        for ((tree, viewId) in CommitViewTrees.find(project)) {
-            if (viewId in settings.snapshot().defaultGroupingApplied) continue
-            val grouping = tree.groupingSupport
-            if (!grouping.isAvailable(StagingGroupsGroupingPolicy.KEY)) continue
-            grouping.set(StagingGroupsGroupingPolicy.KEY, true)
-            settings.update { it.copy(defaultGroupingApplied = it.defaultGroupingApplied + viewId) }
-        }
+        if (StagingTrees.VIEW_ID in settings.snapshot().defaultGroupingApplied) return
+        val grouping = StagingTrees.find(project).map { it.groupingSupport }.firstOrNull { it.isAvailable(StagingGroupsGroupingPolicy.KEY) } ?: return
+        grouping.set(StagingGroupsGroupingPolicy.KEY, true)
+        settings.update { it.copy(defaultGroupingApplied = it.defaultGroupingApplied + StagingTrees.VIEW_ID) }
     }
 
     override fun dispose() {}
@@ -53,7 +51,7 @@ class DefaultGrouping(private val project: Project) : Disposable {
     /** Checks the trees each time a tool window that can hold them shows. */
     class ToolWindowTrigger(private val project: Project) : ToolWindowManagerListener {
         override fun toolWindowShown(toolWindow: ToolWindow) {
-            if (CommitViewTrees.canShowIn(toolWindow.id)) getInstance(project).schedule()
+            if (StagingTrees.canShowIn(toolWindow.id)) getInstance(project).schedule()
         }
     }
 

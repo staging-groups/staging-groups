@@ -6,8 +6,8 @@ import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.project.DumbAware
 
 /**
- * The **Staging Group** submenu of the Commit view, staging area, Project view and editor tab context
- * menus. Shown only when the selection holds a file it can act on.
+ * The **Staging Group** submenu of the staging area, Project view and editor tab context menus. Shown
+ * only while the staging area is shown and the selection holds a file it can act on.
  */
 class StagingGroupMenu : DefaultActionGroup(), DumbAware {
 

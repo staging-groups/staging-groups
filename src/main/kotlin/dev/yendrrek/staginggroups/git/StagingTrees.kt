@@ -1,41 +1,35 @@
-package dev.yendrrek.staginggroups.vcs
+package dev.yendrrek.staginggroups.git
 
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.vcs.changes.ui.ChangesListView
 import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.wm.ToolWindowId
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.util.ui.UIUtil
+import git4idea.index.ui.GitStageTree
 
-/**
- * The Commit view's changes trees, where the plugin adds its menu: the changelist tree, and a VCS's
- * own view in its place, such as the Git staging area.
- */
-internal object CommitViewTrees {
+/** The staging area's trees, where the plugin shows its groups and adds its menu. */
+internal object StagingTrees {
 
-    /** The changelist tree's view ID. Saved in the plugin's settings: never change it. */
-    const val CHANGELISTS_ID = "changelists"
+    /** Names the staging area's tree in the plugin's saved settings: never change it. */
+    const val VIEW_ID = "git-staging-area"
 
-    /** The tool windows the changelist tree can show in, depending on the commit mode. */
+    /** The tool windows the staging area can show in, depending on the IDE's layout. */
     private val TOOL_WINDOW_IDS = listOf(ToolWindowId.COMMIT, ToolWindowId.VCS)
 
-    /** Whether the tool window [toolWindowId] can hold a Commit view tree. */
+    /** Whether the tool window [toolWindowId] can hold the staging area. */
     fun canShowIn(toolWindowId: String): Boolean = toolWindowId in TOOL_WINDOW_IDS
 
-    /** The ID of [tree]'s view, or `null` for a changes tree elsewhere, such as in a dialog. */
-    fun viewId(tree: ChangesTree): String? =
-        if (tree is ChangesListView) CHANGELISTS_ID else VcsChangesView.EP_NAME.extensionList.firstOrNull { it.isViewTree(tree) }?.id
+    /** Whether [tree] is the staging area's tree, not a changes tree elsewhere. */
+    fun isStagingTree(tree: ChangesTree): Boolean = tree is GitStageTree
 
-    /** Every Commit view tree of [project] built so far, mapped to its view ID. Call on the EDT. */
-    fun find(project: Project): Map<ChangesTree, String> {
+    /** Every staging area tree of [project] built so far. Call on the EDT. */
+    fun find(project: Project): List<ChangesTree> {
         val toolWindows = ToolWindowManager.getInstance(project)
-        val trees = LinkedHashMap<ChangesTree, String>()
+        val trees = ArrayList<ChangesTree>()
         for (toolWindowId in TOOL_WINDOW_IDS) {
             val contents = toolWindows.getToolWindow(toolWindowId)?.contentManagerIfCreated?.contents ?: continue
             for (content in contents) {
-                UIUtil.uiTraverser(content.component).filter(ChangesTree::class.java).forEach { tree ->
-                    viewId(tree)?.let { trees[tree] = it }
-                }
+                UIUtil.uiTraverser(content.component).filter(ChangesTree::class.java).filter(::isStagingTree).forEach { trees += it }
             }
         }
         return trees

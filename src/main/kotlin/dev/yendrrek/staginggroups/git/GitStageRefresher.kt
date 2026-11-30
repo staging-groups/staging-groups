@@ -9,6 +9,6 @@ class GitStageRefresher(private val project: Project) : StagingGroupsListener {
 
     override fun groupsChanged() {
         // The tracker rereads Git's in-memory status and notifies the staging panel, which rebuilds its tree.
-        if (GitStagingAreaView.showsStagingArea(project)) GitStageTracker.getInstance(project).updateTrackerState()
+        if (StagingArea.getInstance(project).isShown()) GitStageTracker.getInstance(project).updateTrackerState()
     }
 }

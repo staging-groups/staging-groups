@@ -38,6 +38,8 @@ class AssignStagingGroupUiTest {
     @AfterEach
     fun tearDown(robot: RemoteRobot) {
         robot.closeAllEditors()
+        // A selection kept across a change of grouping would carry into the next test's right-click.
+        robot.stagingTree().runJs("component.clearSelection()", true)
         robot.setStagingTreeGrouping("staging-groups", false)
         robot.setStagingTreeGrouping("directory", true)
         robot.setStagingGroups(emptyMap())
@@ -181,6 +183,25 @@ class AssignStagingGroupUiTest {
             "Staged 3 files", "Bar.kt src", "Baz.kt src", "Foo.kt src",
             "Unstaged 6 files", "Feature A 2 files", "Baz.kt src", "Qux.kt src", "Refactor 2 files", "Model.kt src/util", "Util.kt src/util",
             "Fresh.kt src", "README.md ui-test-fixture",
+        )
+    }
+
+    @Test
+    fun `assigning a directory node in the staging tree assigns every file under that node`(robot: RemoteRobot) {
+        robot.setStagingTreeGrouping("staging-groups", false)
+        robot.setStagingTreeGrouping("directory", true)
+        val tree = robot.stagingTree()
+        tree.expandAll()
+        // Under Unstaged: src holds Baz.kt, Fresh.kt, Qux.kt and util/Util.kt; Foo.kt is staged only.
+        val rows = tree.collectRows()
+        val unstaged = rows.indexOfFirst { it.startsWith("Unstaged") }
+        val src = rows.withIndex().first { it.index > unstaged && it.value.startsWith("src") }.index
+        tree.rightClickRow(src)
+        robot.chooseFromStagingGroupMenu("Refactor", screenshot = "staging-tree-directory-menu")
+
+        robot.waitForAssignments(
+            "src/Foo.kt" to "Feature A", "src/Baz.kt" to "Refactor", "src/Qux.kt" to "Refactor",
+            "src/Fresh.kt" to "Refactor", "src/util/Util.kt" to "Refactor",
         )
     }
 

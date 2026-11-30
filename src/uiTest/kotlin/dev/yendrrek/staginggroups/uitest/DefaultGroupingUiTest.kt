@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Duration
 
-/** **Group By | Staging Groups** is ticked the first time each Commit view tree shows, and only then. */
+/** **Group By | Staging Groups** is ticked the first time the staging area shows, and only then. */
 @ExtendWith(RemoteRobotExtension::class)
 class DefaultGroupingUiTest {
 
@@ -24,7 +24,7 @@ class DefaultGroupingUiTest {
 
     @AfterEach
     fun tearDown(robot: RemoteRobot) {
-        robot.setDefaultGroupingApplied("changelists", "git-staging-area")
+        robot.setDefaultGroupingApplied("git-staging-area")
         robot.setStagingAreaEnabled(true)
         robot.activateCommitToolWindow()
         robot.setStagingTreeGrouping("staging-groups", false)
@@ -34,7 +34,7 @@ class DefaultGroupingUiTest {
 
     @Test
     fun `the staging area groups by staging group the first time it shows, and an untick stays`(robot: RemoteRobot) {
-        robot.setDefaultGroupingApplied("changelists")
+        robot.setDefaultGroupingApplied()
         robot.activateCommitToolWindow()
         waitFor(Duration.ofSeconds(10), Duration.ofMillis(100), "the staging tree to group by staging group") {
             "staging-groups" in robot.stagingTreeGroupingKeys()
@@ -49,21 +49,18 @@ class DefaultGroupingUiTest {
     }
 
     @Test
-    fun `the changelist tree groups by staging group the first time it shows, and an untick stays`(robot: RemoteRobot) {
-        robot.setDefaultGroupingApplied("git-staging-area")
+    fun `the changelists are never grouped by staging group, and the staging area is once switched on`(robot: RemoteRobot) {
+        robot.setDefaultGroupingApplied()
         robot.setStagingAreaEnabled(false)
         robot.activateCommitToolWindow()
-        waitFor(Duration.ofSeconds(10), Duration.ofMillis(100), "the changelist tree to group by staging group") {
-            "staging-groups" in robot.changesTreeGroupingKeys()
-        }
-
-        robot.changesTree().runJs("component.getGroupingSupport().set('staging-groups', false)", true)
-        robot.setStagingAreaEnabled(true)
-        robot.stagingTree()
-        robot.setStagingAreaEnabled(false)
-        robot.activateCommitToolWindow()
+        robot.changesTree()
 
         assertStaysOff { robot.changesTreeGroupingKeys() }
+
+        robot.setStagingAreaEnabled(true)
+        waitFor(Duration.ofSeconds(10), Duration.ofMillis(100), "the staging tree to group by staging group") {
+            "staging-groups" in robot.stagingTreeGroupingKeys()
+        }
     }
 
     /** Checks for two seconds that the grouping keys [keys] reads never include Staging Groups. */

@@ -1,25 +1,19 @@
 package dev.yendrrek.staginggroups.actions
 
-import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.KeyboardShortcut
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.actionSystem.Toggleable
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.keymap.ex.KeymapManagerEx
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.InputValidator
 import com.intellij.openapi.ui.TestDialog
 import com.intellij.openapi.ui.TestDialogManager
 import com.intellij.openapi.ui.TestInputDialog
-import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
-import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -27,11 +21,11 @@ import com.intellij.ui.treeStructure.Tree
 import dev.yendrrek.staginggroups.domain.GroupsCommands
 import dev.yendrrek.staginggroups.domain.GroupsState
 import dev.yendrrek.staginggroups.domain.SelectedPath
+import dev.yendrrek.staginggroups.git.ChangedPaths
+import dev.yendrrek.staginggroups.git.FakeStagingArea
 import dev.yendrrek.staginggroups.state.StagingGroupsListener
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
-import dev.yendrrek.staginggroups.vcs.ChangedPaths
 import dev.yendrrek.staginggroups.vcs.StagingGroupNode
-import dev.yendrrek.staginggroups.vcs.VcsChangesView
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeText
@@ -41,8 +35,8 @@ import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
 
 /**
- * The **Staging Group** menu acting on a selection in a VCS changes view, such as the staging area,
- * and on files and folders selected elsewhere, such as in the Project view.
+ * The **Staging Group** menu acting on a selection in the staging area, and on files and folders
+ * selected elsewhere, such as in the Project view.
  */
 class StagingGroupActionsTest : BasePlatformTestCase() {
 
@@ -51,11 +45,11 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
 
     private val store get() = StagingGroupsStore.getInstance(project)
 
-    private val changesView = FakeChangesView()
+    private lateinit var stagingArea: FakeStagingArea
 
     override fun setUp() {
         super.setUp()
-        ExtensionTestUtil.maskExtensions(VcsChangesView.EP_NAME, listOf(changesView), testRootDisposable)
+        stagingArea = FakeStagingArea.install(project, testRootDisposable)
         // The light project is shared by every test class: start from two empty groups.
         store.update {
             val withA = GroupsCommands.create(GroupsState(), "Feature A", "a")
@@ -78,6 +72,42 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
 
         assertFalse(updated(menu, selecting()).presentation.isVisible)
         assertTrue(updated(menu, selecting(foo)).presentation.isVisible)
+    }
+
+    fun `test while the changelists show instead of the staging area, every staging group action hides`() {
+        store.update { GroupsCommands.assign(it, listOf(foo), "a") }
+        val onFile = selecting(foo)
+        val onGroupNode = onGroupNodes("a")
+        stagingArea.shown = false
+
+        for (id in listOf("StagingGroups.Assign", "StagingGroups.ShowMenu", "StagingGroups.Assign.NewGroup", "StagingGroups.Remove", "StagingGroups.RemoveUnchanged", "StagingGroups.NewGroup")) {
+            assertFalse(id, updated(action(id), onFile).presentation.isVisible)
+        }
+        assertFalse(updated(assignAction("a"), onFile).presentation.isVisible)
+        assertFalse(updated(action("StagingGroups.RenameGroup"), onGroupNode).presentation.isVisible)
+        assertFalse(updated(action("StagingGroups.DeleteGroup"), onGroupNode).presentation.isVisible)
+    }
+
+    fun `test a file selected outside the staging area, such as in the Project view, hides the menu while the changelists show`() {
+        val root = createTempDirectory("staging-groups-test")
+        try {
+            val path = root.resolve("Foo.kt").also { it.writeText("") }
+            val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path)!!
+            val event = TestActionEvent.createTestEvent(
+                SimpleDataContext.builder()
+                    .add(CommonDataKeys.PROJECT, project)
+                    .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, arrayOf(file))
+                    .build(),
+            )
+            val menu = action("StagingGroups.Assign")
+            assertTrue(updated(menu, event).presentation.isVisible)
+
+            stagingArea.shown = false
+
+            assertFalse(updated(menu, event).presentation.isVisible)
+        } finally {
+            root.toFile().deleteRecursively()
+        }
     }
 
     fun `test menu lists every group by its literal name, then New, Remove, Remove Unchanged and Manage`() {
@@ -232,7 +262,7 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         assertNull(validator.getErrorText("Feature B"))
     }
 
-    fun `test a folder selected outside the changes view stands for the changed files under it`() {
+    fun `test a folder selected outside the staging area stands for the changed files under it`() {
         val root = createTempDirectory("staging-groups-test")
         try {
             val folder = root.resolve("src").createDirectories()
@@ -240,7 +270,7 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
             folder.resolve("Unchanged.kt").writeText("")
             val folderFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(folder)!!
             val changed = "${folderFile.path}/Changed.kt"
-            changesView.changed = setOf(changed, "${folderFile.path}gen/Elsewhere.kt")
+            stagingArea.changed = ChangedPaths(setOf(changed, "${folderFile.path}gen/Elsewhere.kt"), emptySet(), isLoaded = true)
             val event = TestActionEvent.createTestEvent(
                 SimpleDataContext.builder()
                     .add(CommonDataKeys.PROJECT, project)
@@ -256,10 +286,10 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test remove unchanged files keeps only files the changes view lists`() {
+    fun `test remove unchanged files keeps only files the staging area lists`() {
         val unchanged = "/project/src/Committed.kt"
         store.update { GroupsCommands.assign(GroupsCommands.assign(it, listOf(foo, unchanged), "a"), listOf(bar), "r") }
-        changesView.changed = setOf(foo, bar, "/project/src/Ungrouped.kt")
+        stagingArea.changed = ChangedPaths(setOf(foo, bar, "/project/src/Ungrouped.kt"), emptySet(), isLoaded = true)
         val removeUnchanged = action("StagingGroups.RemoveUnchanged")
         assertTrue(updated(removeUnchanged, selecting(foo)).presentation.isEnabled)
 
@@ -271,10 +301,9 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         assertFalse(updated(removeUnchanged, selecting(foo)).presentation.isEnabled)
     }
 
-    fun `test remove unchanged files is disabled and removes nothing until the changes view has loaded`() {
+    fun `test remove unchanged files is disabled and removes nothing until the staging area has loaded`() {
         store.update { GroupsCommands.assign(it, listOf(foo, bar), "a") }
-        changesView.changed = emptySet()
-        changesView.loaded = false
+        stagingArea.changed = ChangedPaths(emptySet(), emptySet(), isLoaded = false)
         val removeUnchanged = action("StagingGroups.RemoveUnchanged")
 
         assertFalse(updated(removeUnchanged, selecting(foo)).presentation.isEnabled)
@@ -351,9 +380,9 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
 
     private fun assignAction(groupId: String) = AssignToStagingGroupAction(groupId)
 
-    /** An event from the changes view with [paths] selected. */
+    /** An event from the staging area with [paths] selected. */
     private fun selecting(vararg paths: String): AnActionEvent {
-        changesView.selection = paths.map { SelectedPath(it, isDirectory = false) }
+        stagingArea.selection = paths.map { SelectedPath(it, isDirectory = false) }
         return TestActionEvent.createTestEvent(SimpleDataContext.getProjectContext(project))
     }
 
@@ -361,30 +390,6 @@ class StagingGroupActionsTest : BasePlatformTestCase() {
         val fresh = TestActionEvent.createTestEvent(action, event.dataContext)
         action.update(fresh)
         return fresh
-    }
-
-    /**
-     * A changes view whose selection and changed files the test sets; `null` stands for "not shown".
-     * [loaded] is whether it has read every repository.
-     */
-    private class FakeChangesView : VcsChangesView {
-        override val id: String = "fake"
-
-        override fun isViewTree(tree: ChangesTree): Boolean = false
-
-        var selection: List<SelectedPath>? = null
-        var changed: Set<String>? = null
-        var loaded = true
-
-        override fun changedPaths(project: Project): ChangedPaths? = changed?.let { ChangedPaths(it, emptySet(), loaded) }
-
-        override fun addChangeListener(project: Project, listener: Runnable, parentDisposable: Disposable) = Unit
-
-        override fun selectedPaths(dataContext: DataContext): List<SelectedPath>? = selection
-
-        override fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean = false
-
-        override fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean = false
     }
 
     /** Answers the next input dialogs with [name], validated as the real dialog would; `null` cancels. */

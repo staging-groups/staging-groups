@@ -4,6 +4,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
 import dev.yendrrek.staginggroups.vcs.DefaultGrouping
 import dev.yendrrek.staginggroups.vcs.EmptySpaceRightClick
+import dev.yendrrek.staginggroups.vcs.RenameFollower
 
 /**
  * Starts the plugin's watchers in an opened project. [DynamicUnloadListener] starts them in the open
@@ -19,6 +20,7 @@ class PluginStartup : ProjectActivity {
         fun start(project: Project) {
             EmptySpaceRightClick.getInstance().start()
             DefaultGrouping.getInstance(project).start()
+            RenameFollower.getInstance(project).start()
         }
     }
 }

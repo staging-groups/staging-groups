@@ -1,25 +1,22 @@
 package dev.yendrrek.staginggroups.vcs
 
-import com.intellij.openapi.Disposable
-import com.intellij.openapi.actionSystem.DataContext
-import com.intellij.openapi.project.Project
+import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.vcs.changes.ChangeListManager
 import com.intellij.openapi.vcs.changes.ui.ChangeListRemoteState
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserChangeListNode
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
-import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.vcs.changes.ui.ChangesGroupingPolicyFactory
 import com.intellij.openapi.vcs.changes.ui.ChangesGroupingSupport
 import com.intellij.openapi.vcs.changes.ui.TreeModelBuilder
-import com.intellij.testFramework.ExtensionTestUtil
+import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.vcsUtil.VcsUtil
 import dev.yendrrek.staginggroups.domain.GroupsCommands
-import dev.yendrrek.staginggroups.domain.SelectedPath
 import dev.yendrrek.staginggroups.domain.GroupsState
 import dev.yendrrek.staginggroups.settings.SettingsState
 import dev.yendrrek.staginggroups.settings.StagingGroupsSettings
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
+import git4idea.index.ui.NodeKind
 
 /** The policy builds the expected tree through the platform's own grouping machinery. */
 class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
@@ -45,55 +42,56 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
         }
     }
 
-    private val files = listOf("/p/src/Foo.kt", "/p/src/util/Bar.kt", "/p/src/util/Util.kt", "/p/README.md", "/p/src/Other.kt")
+    private val files = arrayOf("/p/src/Foo.kt", "/p/src/util/Bar.kt", "/p/src/util/Util.kt", "/p/README.md", "/p/src/Other.kt")
 
     fun `test groups come first in their own order and ungrouped files follow`() {
         assertEquals(
             """
-            Refactor
-              /p/src/util/Util.kt
-            Feature A
-              /p/src/util/Bar.kt
-              /p/src/Foo.kt
-            /p/src/Other.kt
-            /p/README.md
+            Unstaged
+              Refactor
+                /p/src/util/Util.kt
+              Feature A
+                /p/src/util/Bar.kt
+                /p/src/Foo.kt
+              /p/src/Other.kt
+              /p/README.md
             """.trimIndent(),
-            tree(StagingGroupsGroupingPolicy.KEY),
+            render(sectionTree(NodeKind.UNSTAGED, *files)),
         )
     }
 
     fun `test directory grouping nests inside each group`() {
         assertEquals(
             """
-            Refactor
-              /p/src/util
-                Util.kt
-            Feature A
-              /p/src
-                util
-                  Bar.kt
-                Foo.kt
-            /p
-              src
-                Other.kt
-              README.md
+            Unstaged
+              Refactor
+                /p/src/util
+                  Util.kt
+              Feature A
+                /p/src
+                  util
+                    Bar.kt
+                  Foo.kt
+              /p
+                src
+                  Other.kt
+                README.md
             """.trimIndent(),
-            tree(StagingGroupsGroupingPolicy.KEY, ChangesGroupingSupport.DIRECTORY_GROUPING),
+            render(sectionTree(NodeKind.UNSTAGED, *files, keys = arrayOf(StagingGroupsGroupingPolicy.KEY, ChangesGroupingSupport.DIRECTORY_GROUPING))),
         )
     }
 
     fun `test group nodes are typed, ordered and not counted as files`() {
-        val root = model(StagingGroupsGroupingPolicy.KEY)
-        val groupNodes = root.iterateNodeChildren().filter(StagingGroupNode::class.java).toList()
+        val section = sectionTree(NodeKind.UNSTAGED, *files).firstChild()
+        val groupNodes = section.iterateNodeChildren().filter(StagingGroupNode::class.java).toList()
 
         assertEquals(listOf("Refactor", "Feature A"), groupNodes.map { it.group.name })
         assertFalse(groupNodes.first().isMeaningfulNode)
-        assertEquals(5, root.fileCount)
+        assertEquals(5, section.fileCount)
     }
 
-    fun `test a section that lists every group shows a group with no files there`() {
+    fun `test Unstaged shows a group with no files there`() {
         StagingGroupsStore.getInstance(project).update { GroupsCommands.create(it, "Docs", id = "d") }
-        val unstaged = sectionTree(listsEveryGroup = true, "/p/src/util/Util.kt", "/p/README.md")
 
         assertEquals(
             """
@@ -104,7 +102,7 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
               Docs
               /p/README.md
             """.trimIndent(),
-            unstaged,
+            render(sectionTree(NodeKind.UNSTAGED, "/p/src/util/Util.kt", "/p/README.md")),
         )
     }
 
@@ -113,27 +111,27 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
 
         assertEquals(
             """
-            Staged
+            Untracked
               Refactor
                 /p/src/util/Util.kt
               /p/README.md
             """.trimIndent(),
-            sectionTree(listsEveryGroup = false, "/p/src/util/Util.kt", "/p/README.md"),
+            render(sectionTree(NodeKind.UNTRACKED, "/p/src/util/Util.kt", "/p/README.md")),
         )
     }
 
-    fun `test the section holding the next commit shows no groups`() {
+    fun `test Staged shows no groups`() {
         assertEquals(
             """
             Staged
               /p/README.md
               /p/src/util/Util.kt
             """.trimIndent(),
-            sectionTree(listsEveryGroup = false, "/p/src/util/Util.kt", "/p/README.md", holdsNextCommit = true),
+            render(sectionTree(NodeKind.STAGED, "/p/src/util/Util.kt", "/p/README.md")),
         )
     }
 
-    fun `test the section holding the next commit shows groups with files when the setting is on`() {
+    fun `test Staged shows groups with files when the setting is on`() {
         StagingGroupsSettings.getInstance(project).update { it.copy(showGroupsUnderStaged = true) }
 
         assertEquals(
@@ -143,25 +141,41 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
                 /p/src/util/Util.kt
               /p/README.md
             """.trimIndent(),
-            sectionTree(listsEveryGroup = false, "/p/src/util/Util.kt", "/p/README.md", holdsNextCommit = true),
+            render(sectionTree(NodeKind.STAGED, "/p/src/util/Util.kt", "/p/README.md")),
         )
     }
 
-    fun `test the active changelist lists every group`() {
-        val active = ChangeListManager.getInstance(project).defaultChangeList
-        assertTrue(active.isDefault)
-        val section = ChangesBrowserChangeListNode(project, active, ChangeListRemoteState())
-        val builder = TreeModelBuilder(project, grouping(StagingGroupsGroupingPolicy.KEY))
-        builder.insertSubtreeRoot(section)
-        builder.setFilePaths(listOf(VcsUtil.getFilePath("/p/README.md", false)), section)
-        builder.build()
+    fun `test a changes tree outside the staging area shows no groups`() {
+        val paths = files.map { VcsUtil.getFilePath(it, false) }
+        val plain = TreeModelBuilder.buildFromFilePaths(project, grouping(StagingGroupsGroupingPolicy.KEY), paths).root as ChangesBrowserNode<*>
+        assertEquals(files.sorted(), plain.iterateNodeChildren().map { it.textPresentation }.toList().sorted())
 
-        assertEquals(listOf("Refactor", "Feature A", "/p/README.md"), section.iterateNodeChildren().map { it.getTextPresentation() }.toList())
+        val active = ChangeListManager.getInstance(project).defaultChangeList
+        val changelist = ChangesBrowserChangeListNode(project, active, ChangeListRemoteState())
+        val builder = TreeModelBuilder(project, grouping(StagingGroupsGroupingPolicy.KEY))
+        builder.insertSubtreeRoot(changelist)
+        builder.setFilePaths(listOf(VcsUtil.getFilePath("/p/src/Foo.kt", false)), changelist)
+        builder.build()
+        assertEquals(listOf("/p/src/Foo.kt"), changelist.iterateNodeChildren().map { it.textPresentation }.toList())
     }
 
     fun `test the toggle action uses the policy's key`() {
         assertEquals(StagingGroupsGroupingPolicy.KEY, ToggleStagingGroupsGroupingAction().groupingKey)
         assertNotNull(ChangesGroupingSupport.findFactory(StagingGroupsGroupingPolicy.KEY))
+    }
+
+    fun `test the toggle action hides in a changes tree outside the staging area`() {
+        val action = ToggleStagingGroupsGroupingAction()
+        val event = TestActionEvent.createTestEvent(
+            action,
+            SimpleDataContext.builder()
+                .add(ChangesGroupingSupport.KEY, ChangesGroupingSupport(project, this, false))
+                .build(),
+        )
+
+        action.update(event)
+
+        assertFalse(event.presentation.isVisible)
     }
 
     private fun grouping(vararg keys: String): ChangesGroupingPolicyFactory {
@@ -170,26 +184,20 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
         return support.grouping
     }
 
-    private fun model(vararg keys: String): ChangesBrowserNode<*> {
-        val paths = files.map { VcsUtil.getFilePath(it, false) }
-        return TreeModelBuilder.buildFromFilePaths(project, grouping(*keys), paths).root as ChangesBrowserNode<*>
-    }
-
-    private fun tree(vararg keys: String): String = render(model(*keys))
-
-    /**
-     * The tree of [paths] under one section node, grouped by staging group, where the changes view
-     * says whether that section [listsEveryGroup] and [holdsNextCommit]. The section is named as the
-     * staging area's would be.
-     */
-    private fun sectionTree(listsEveryGroup: Boolean, vararg paths: String, holdsNextCommit: Boolean = false): String {
-        val builder = TreeModelBuilder(project, grouping(StagingGroupsGroupingPolicy.KEY))
-        val section = builder.createTagNode(if (listsEveryGroup) "Unstaged" else "Staged")
-        val view = SectionView(section, listsEveryGroup, holdsNextCommit)
-        ExtensionTestUtil.maskExtensions(VcsChangesView.EP_NAME, listOf(view), testRootDisposable)
+    /** The tree of [paths] under one staging area section of [kind], grouped by [keys]. */
+    private fun sectionTree(
+        kind: NodeKind,
+        vararg paths: String,
+        keys: Array<String> = arrayOf(StagingGroupsGroupingPolicy.KEY),
+    ): ChangesBrowserNode<*> {
+        val builder = TreeModelBuilder(project, grouping(*keys))
+        val section = SectionNode(kind)
+        builder.insertSubtreeRoot(section)
         builder.setFilePaths(paths.map { VcsUtil.getFilePath(it, false) }, section)
-        return render(builder.build().root as ChangesBrowserNode<*>)
+        return builder.build().root as ChangesBrowserNode<*>
     }
+
+    private fun ChangesBrowserNode<*>.firstChild(): ChangesBrowserNode<*> = getChildAt(0) as ChangesBrowserNode<*>
 
     private fun render(root: ChangesBrowserNode<*>): String = buildString {
         fun walk(node: ChangesBrowserNode<*>, depth: Int) {
@@ -201,20 +209,8 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
         walk(root, 0)
     }.trimEnd()
 
-    /** A changes view whose [section] node lists every group, or not, and holds the next commit, or not. */
-    private class SectionView(
-        private val section: ChangesBrowserNode<*>,
-        private val listsEveryGroup: Boolean,
-        private val holdsNextCommit: Boolean,
-    ) : VcsChangesView {
-        override val id: String = "fake"
-
-        override fun isViewTree(tree: ChangesTree): Boolean = false
-
-        override fun changedPaths(project: Project): ChangedPaths? = null
-        override fun addChangeListener(project: Project, listener: Runnable, parentDisposable: Disposable) = Unit
-        override fun selectedPaths(dataContext: DataContext): List<SelectedPath>? = null
-        override fun listsEveryGroup(section: ChangesBrowserNode<*>): Boolean = listsEveryGroup && section === this.section
-        override fun holdsNextCommit(section: ChangesBrowserNode<*>): Boolean = holdsNextCommit && section === this.section
+    /** A staging area section, such as *Unstaged*, as the staging area's tree builds it: its kind is its user object. */
+    private class SectionNode(private val kind: NodeKind) : ChangesBrowserNode<NodeKind>(kind) {
+        override fun getTextPresentation(): String = kind.name.lowercase().replaceFirstChar(Char::uppercase)
     }
 }

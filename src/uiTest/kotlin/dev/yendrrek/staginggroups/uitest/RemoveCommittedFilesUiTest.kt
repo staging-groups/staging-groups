@@ -6,6 +6,7 @@ import com.intellij.remoterobot.search.locators.byXpath
 import com.intellij.remoterobot.utils.Keyboard
 import com.intellij.remoterobot.utils.waitFor
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -65,7 +66,7 @@ class RemoveCommittedFilesUiTest {
     }
 
     @Test
-    fun `committing the changelist takes out every committed file`(robot: RemoteRobot) {
+    fun `committing while the changelists show leaves the staging groups as they are`(robot: RemoteRobot) {
         robot.setStagingAreaEnabled(false)
         robot.activateCommitToolWindow()
         val tree = robot.changesTree()
@@ -81,11 +82,21 @@ class RemoveCommittedFilesUiTest {
 
             robot.commitFromCommitToolWindow("Commit the changelist")
 
-            // Every tracked change is committed; Model.kt was never changed.
-            robot.waitForAssignments("src/util/Model.kt" to "Refactor")
+            robot.waitForChangesRows("Changes", "Unversioned Files 1 file", "Fresh.kt src")
+            val until = System.nanoTime() + Duration.ofSeconds(2).toNanos()
+            while (System.nanoTime() < until) {
+                assertEquals(GROUPED, robot.stagingGroupAssignments()) { "a commit made while the changelists showed changed a staging group" }
+            }
         } finally {
             tree.runJs("component.getGroupingSupport().setGroupingKeys(java.util.Set.of('directory'))", true)
         }
+    }
+
+    private companion object {
+        val GROUPED = mapOf(
+            "src/Foo.kt" to "Feature A", "src/Baz.kt" to "Feature A", "src/Qux.kt" to "Feature A",
+            "src/util/Util.kt" to "Refactor", "src/util/Model.kt" to "Refactor",
+        )
     }
 }
 

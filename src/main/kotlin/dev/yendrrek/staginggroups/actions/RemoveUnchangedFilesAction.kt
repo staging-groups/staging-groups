@@ -7,19 +7,19 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.changes.ChangeListManager
 import dev.yendrrek.staginggroups.domain.GroupsCommands
+import dev.yendrrek.staginggroups.git.StagingArea
 import dev.yendrrek.staginggroups.state.StagingGroupsStore
-import dev.yendrrek.staginggroups.vcs.ChangedFiles
 
 /**
- * Takes every file the Commit tool window no longer lists out of its staging group, such as a file
- * whose changes were committed or rolled back. Enabled when a group holds such a file.
+ * Takes every file the staging area no longer lists out of its staging group, such as a file whose
+ * changes were committed or rolled back. Enabled when a group holds such a file.
  */
 class RemoveUnchangedFilesAction : AnAction(), DumbAware {
 
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
-        val project = e.project?.takeUnless { it.isDefault }
+        val project = e.stagingAreaProject()
         e.presentation.isVisible = project != null
         if (project == null) return
         e.presentation.isEnabled = hasUnchangedFiles(project)
@@ -36,13 +36,13 @@ class RemoveUnchangedFilesAction : AnAction(), DumbAware {
     private fun hasUnchangedFiles(project: Project): Boolean {
         val assigned = StagingGroupsStore.getInstance(project).snapshot().state.assignments.keys
         if (assigned.isEmpty()) return false
-        val changed = ChangedFiles.loadedPaths(project) ?: return false
+        val changed = StagingArea.getInstance(project).loadedChangedPaths()?.paths ?: return false
         return assigned.any { it !in changed }
     }
 
     private fun removeUnchangedFiles(project: Project) {
-        // Until the view has read every repository, any file could look unchanged.
-        val changed = ChangedFiles.loadedPaths(project) ?: return
+        // Until the staging area has read every repository, any file could look unchanged.
+        val changed = StagingArea.getInstance(project).loadedChangedPaths()?.paths ?: return
         StagingGroupsStore.getInstance(project).update { GroupsCommands.retain(it, changed) }
     }
 }

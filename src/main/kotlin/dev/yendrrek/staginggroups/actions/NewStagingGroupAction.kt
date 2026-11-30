@@ -23,7 +23,7 @@ class NewStagingGroupAction : AnAction(), DumbAware {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabledAndVisible = e.project != null
+        e.presentation.isEnabledAndVisible = e.stagingAreaProject() != null
     }
 
     override fun actionPerformed(e: AnActionEvent) {
@@ -40,7 +40,7 @@ class AssignToNewStagingGroupAction : AnAction(), DumbAware {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabledAndVisible = e.project != null
+        e.presentation.isEnabledAndVisible = e.stagingAreaProject() != null
     }
 
     override fun actionPerformed(e: AnActionEvent) {

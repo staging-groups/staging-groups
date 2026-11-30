@@ -37,10 +37,12 @@ fun RemoteRobot.chooseFromStagingGroupPopup(item: String, screenshot: String? = 
     if (screenshot != null) saveReviewScreenshot(screenshot)
     Keyboard(this).enterText(item)
     Keyboard(this).enter()
-    waitFor(Duration.ofSeconds(5), Duration.ofMillis(100), "the Staging Group popup to close") {
-        findAll(ComponentFixture::class.java, byXpath(STAGING_GROUP_POPUP_LIST)).none { it.callJs("component.isShowing()", true) }
-    }
+    waitFor(Duration.ofSeconds(5), Duration.ofMillis(100), "the Staging Group popup to close") { !isStagingGroupPopupShowing() }
 }
+
+/** Whether the **Staging Group** popup is open. */
+fun RemoteRobot.isStagingGroupPopupShowing(): Boolean =
+    findAll(ComponentFixture::class.java, byXpath(STAGING_GROUP_POPUP_LIST)).any { it.callJs("component.isShowing()", true) }
 
 /** The list of the open popup titled **Staging Group**. */
 private const val STAGING_GROUP_POPUP_LIST =

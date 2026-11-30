@@ -6,9 +6,9 @@ import com.intellij.openapi.actionSystem.DataContext
 
 /**
  * Puts [RenameStagingGroupAction] and [DeleteStagingGroupAction] ahead of the platform's actions
- * that share their keys, so that on a staging group node Shift+F6 renames the group, not the
- * enclosing changelist, and Delete deletes the group, not its files. Both are enabled only on group
- * nodes, so everywhere else the key reaches the platform's action as before.
+ * that share their keys, so that on a staging group node Shift+F6 renames the group and Delete
+ * deletes the group, not its files. Both are enabled only on group nodes, so everywhere else the key
+ * reaches the platform's action as before.
  */
 class StagingGroupActionPromoter : ActionPromoter {
 

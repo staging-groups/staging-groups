@@ -1,6 +1,7 @@
 # Staging Groups
 
-IntelliJ Platform plugin that adds named groups to the Git staging area and the Commit view.
+IntelliJ Platform plugin that adds named groups to the Git staging area. With the staging area off,
+the Commit view shows changelists and the plugin shows and offers nothing there.
 
 ## Build and test
 
@@ -72,9 +73,9 @@ visibility; check its annotations with `javap -v`.
   enforces it.
 - The grouping policy runs off the EDT and very often: read immutable
   snapshots only, with no I/O and no locks.
-- Keep Git-specific code in the optional `staginggroups-git.xml` module, so the plugin loads with
-  Git disabled. The rest of the plugin reaches the staging area only through the `vcsChangesView`
-  extension point (`VcsChangesView`), which `git/GitStagingAreaView` implements.
+- Git is a required dependency. Reach the staging area through the `git/StagingArea` project service
+  (`git/GitStagingArea` implements it), never `GitStageTracker` directly, so tests can replace it
+  with `FakeStagingArea`. Every Staging Group action hides unless `StagingArea.isShown()`.
 - Register listeners in `plugin.xml`, never as `<component>`, so the plugin unloads without a restart.
 - Whatever the plugin leaves in the platform's UI must be taken back in
   `lifecycle/DynamicUnloadListener` before an unload: the platform drops extensions without

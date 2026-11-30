@@ -75,6 +75,17 @@ class ManageStagingGroupsUiTest {
     }
 
     @Test
+    fun `the staging area note opens the Git settings page`(robot: RemoteRobot) {
+        val settings = robot.openManageStagingGroups()
+
+        settings.findText("Git settings").click()
+
+        settings.find(ComponentFixture::class.java, byXpath("//div[@class='JBCheckBox' and @text='Enable staging area']"), Duration.ofSeconds(10))
+        robot.saveReviewScreenshot("settings-git-page-from-note")
+        settings.button("Cancel").click()
+    }
+
+    @Test
     fun `renaming and reordering apply to the staging tree, keeping each group's files`(robot: RemoteRobot) {
         val settings = robot.openManageStagingGroups()
         val table = settings.groupsTable()

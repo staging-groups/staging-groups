@@ -155,29 +155,45 @@ fun RemoteRobot.waitForStagingRows(vararg rows: String) {
     }
 }
 
-/** Ticks or unticks an entry of the **Group By** section of the staging area's **View Options** popup. */
+/** Ticks or unticks an entry of the **Group By** section of the Commit view's **View Options** popup. */
 fun RemoteRobot.chooseGroupBy(entry: String) {
-    find(ComponentFixture::class.java, byXpath("//div[@class='ActionButton' and @accessiblename='View Options']"), Duration.ofSeconds(10)).click()
-    val popupList = find(JListFixture::class.java, byXpath("//div[@class='HeavyWeightWindow']//div[@class='MyList']"), Duration.ofSeconds(10))
-    // The rendered cells are truncated to the popup's width, so match the list model's own text.
-    val index = popupList.callJs<Int>(
-        """
-        var model = component.getModel()
-        var found = -1
-        for (var i = 0; i < model.getSize(); i++) {
-            var item = model.getElementAt(i)
-            var text = (typeof item.getText === 'function') ? item.getText() : '' + item
-            if (('' + text) == '$entry') { found = i; break }
-        }
-        found
-        """,
-        true,
-    )
+    val popupList = openViewOptions()
+    val index = popupList.entries().indexOf(entry)
     check(index >= 0) { "no '$entry' in the View Options popup" }
     popupList.clickItemAtIndex(index)
     // Toggles keep the popup open; close it as a user would.
     Keyboard(this).escape()
 }
+
+/**
+ * The entries of the Commit view's **View Options** popup, in order. Saves a review screenshot named
+ * [screenshot] while the popup is open, when given.
+ */
+fun RemoteRobot.viewOptionsEntries(screenshot: String? = null): List<String> {
+    val entries = openViewOptions().entries()
+    if (screenshot != null) saveReviewScreenshot(screenshot)
+    Keyboard(this).escape()
+    return entries
+}
+
+private fun RemoteRobot.openViewOptions(): JListFixture {
+    find(ComponentFixture::class.java, byXpath("//div[@class='ActionButton' and @accessiblename='View Options']"), Duration.ofSeconds(10)).click()
+    return find(JListFixture::class.java, byXpath("//div[@class='HeavyWeightWindow']//div[@class='MyList']"), Duration.ofSeconds(10))
+}
+
+/** The list's entries. The rendered cells are truncated to the popup's width, so read the model's own text. */
+private fun JListFixture.entries(): List<String> = callJs<String>(
+    """
+    var model = component.getModel()
+    var texts = []
+    for (var i = 0; i < model.getSize(); i++) {
+        var item = model.getElementAt(i)
+        texts.push('' + ((typeof item.getText === 'function') ? item.getText() : '' + item))
+    }
+    '' + texts.join('\n')
+    """,
+    true,
+).lines()
 
 /** Moves the mouse over the middle of the [occurrence]th row rendered as [text]. */
 fun JTreeFixture.hoverRow(text: String, occurrence: Int) {

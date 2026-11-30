@@ -5,10 +5,10 @@
     <vendor>yendrrek</vendor>
 
     <description><![CDATA[
-        Named groups for changed files in the Git staging area and the Commit view.
+        Named groups for changed files in the Git staging area.
         <br/><br/>
         Put changed files into staging groups such as "Feature A" or "Refactor": right-click them in
-        the Commit view, the staging area, the Project view or an editor tab and choose
+        the staging area, the Project view or an editor tab and choose
         <b>Staging Group</b>, or select them and press <b>Ctrl+Alt+Shift+F6</b> (<b>⌘⌥⇧F6</b> on
         macOS). <b>Group By | Staging Groups</b>, ticked by default, shows each group
         as a node under <i>Unstaged</i>: stage, unstage or roll back a whole group in one action.
@@ -20,26 +20,29 @@
         <b>Remove Unchanged Files from Staging Groups</b> to clear out files with nothing left to
         commit, or let each commit take its committed files out of their groups.
         <br/><br/>
-        Right-click in the Commit view or the staging area and choose <b>New Staging Group…</b> to
+        Right-click in the staging area and choose <b>New Staging Group…</b> to
         create an empty group. Select a staging group and press <b>F2</b> to rename it or
         <b>Delete</b> to delete it, or right-click it; deleting one leaves its files changed, outside
         any group. Reorder staging groups in <b>Settings | Version Control | Staging Groups</b>,
         where clean-up after a commit and staging groups under <i>Staged</i> can also be switched on.
+        <br/><br/>
+        Staging groups need the staging area: turn on <b>Enable staging area</b> in
+        <b>Settings | Version Control | Git</b>. While the Commit view shows changelists instead,
+        staging groups are hidden and kept as they are.
     ]]></description>
 
     <resource-bundle>messages.StagingGroupsBundle</resource-bundle>
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.vcs</depends>
-    <depends optional="true" config-file="staginggroups-git.xml">Git4Idea</depends>
-
-    <extensionPoints>
-        <extensionPoint name="vcsChangesView" interface="dev.yendrrek.staginggroups.vcs.VcsChangesView" dynamic="true"/>
-    </extensionPoints>
+    <depends>Git4Idea</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <!-- Errors users report from this plugin show on its Marketplace page. -->
         <errorHandler implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
+
+        <projectService serviceInterface="dev.yendrrek.staginggroups.git.StagingArea"
+                        serviceImplementation="dev.yendrrek.staginggroups.git.GitStagingArea"/>
 
         <!-- Weight 50: above repository (30) and directory (10) grouping, so nearest the root. -->
         <changesGroupingPolicy key="staging-groups" id="staging-groups" weight="50"
@@ -61,18 +64,17 @@
     </applicationListeners>
 
     <projectListeners>
-        <listener class="dev.yendrrek.staginggroups.vcs.ChangesViewRefresher"
+        <listener class="dev.yendrrek.staginggroups.git.GitStageRefresher"
                   topic="dev.yendrrek.staginggroups.state.StagingGroupsListener"/>
         <listener class="dev.yendrrek.staginggroups.lifecycle.VfsTracker"
                   topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
-        <listener class="dev.yendrrek.staginggroups.vcs.RenameFollower$ChangeListTrigger"
-                  topic="com.intellij.openapi.vcs.changes.ChangeListListener"/>
         <listener class="dev.yendrrek.staginggroups.vcs.DefaultGrouping$ToolWindowTrigger"
                   topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
     </projectListeners>
 
     <actions>
-        <!-- ChangesView.GroupBy is shared by the Commit view and the staging area's options menu. -->
+        <!-- ChangesView.GroupBy is shared by every changes tree's options menu; the action hides
+             itself outside the staging area. -->
         <action id="StagingGroups.GroupBy" class="dev.yendrrek.staginggroups.vcs.ToggleStagingGroupsGroupingAction">
             <add-to-group group-id="ChangesView.GroupBy"/>
         </action>
@@ -101,21 +103,22 @@
         </action>
 
         <!-- New always creates an empty group; Rename and Delete show only on staging group nodes and
-             take the keys of renaming a changelist and of Delete, ahead of the platform's actions. -->
+             take the keys of renaming a changelist and of Delete, ahead of the platform's actions.
+             Only the staging area's tree gets them. -->
         <action id="StagingGroups.NewGroup" class="dev.yendrrek.staginggroups.actions.NewStagingGroupAction"/>
         <action id="StagingGroups.RenameGroup" class="dev.yendrrek.staginggroups.actions.RenameStagingGroupAction"
                 use-shortcut-of="ChangesView.Rename"/>
         <action id="StagingGroups.DeleteGroup" class="dev.yendrrek.staginggroups.actions.DeleteStagingGroupAction"
                 use-shortcut-of="$Delete"/>
         <!-- A section of its own, so Delete Staging Group is not read as part of the platform's Delete. -->
-        <group id="StagingGroups.ChangesViewSection">
+        <group id="StagingGroups.StagingTreeSection">
             <separator/>
             <reference ref="StagingGroups.Assign"/>
             <reference ref="StagingGroups.NewGroup"/>
             <reference ref="StagingGroups.RenameGroup"/>
             <reference ref="StagingGroups.DeleteGroup"/>
             <separator/>
-            <add-to-group group-id="ChangesViewPopupMenu" anchor="after" relative-to-action="ChangesView.Move"/>
+            <add-to-group group-id="Git.Stage.Tree.Menu" anchor="after" relative-to-action="Git.Stage.Revert"/>
         </group>
     </actions>
 </idea-plugin>
