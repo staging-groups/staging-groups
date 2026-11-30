@@ -30,3 +30,7 @@ The platform owns drag and drop in the staging area, which accepts drops only on
 tree holds a single drop handler that is private to the platform. Supporting drops on a group would mean replacing that handler through undocumented
 internals, which any IDE update can break, taking the platform's own drag-to-stage with it. Use the
 shortcut instead: it works on the same selection a drag would.
+
+## Licence
+
+[MIT](LICENSE)
