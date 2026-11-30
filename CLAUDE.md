@@ -38,6 +38,13 @@ env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 DISPLAY=:99 ./gradlew runIdeForUiTes
 - A list popup, such as a table cell's drop-down, ignores remote-robot's clicks. Choose an item by
   typing its text, which filters the list, then pressing Enter.
 
+### Capture the Marketplace screenshots
+
+`./gradlew listingScreenshots` saves the listing screenshots to `build/reports/ui-test/listing/`,
+from a shop project that `src/uiTest/fixture/create-listing-changes.sh` puts into the fixture.
+Start the sandbox with `env -u JAVA_TOOL_OPTIONS`, or the IDE's warning about the variable shows in
+them. Copy the ones to publish to `assets/marketplace/`.
+
 ## Release
 
 Work on `dev`, the default branch. `pluginVersion` there is always `X.Y.Z-SNAPSHOT`, the version

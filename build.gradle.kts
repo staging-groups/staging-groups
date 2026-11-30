@@ -202,6 +202,20 @@ tasks {
         outputs.upToDateWhen { false }
     }
 
+    // Start `runIdeForUiTests` in the background first, with JAVA_TOOL_OPTIONS unset: the IDE warns
+    // about it in a balloon that would show in the screenshots.
+    register<Test>("listingScreenshots") {
+        description = "Captures the Marketplace listing screenshots into build/reports/ui-test/listing."
+        group = "documentation"
+        testClassesDirs = sourceSets["uiTest"].output.classesDirs
+        classpath = sourceSets["uiTest"].runtimeClasspath
+        useJUnitPlatform()
+        filter { includeTestsMatching("*.ListingScreenshotsUiTest") }
+        systemProperty("staginggroups.listingScreenshots", "true")
+        jvmArgs("--add-opens", "java.base/java.lang=ALL-UNNAMED")
+        outputs.upToDateWhen { false }
+    }
+
     // Bytecode shows Kotlin `internal` as public and the Plugin Verifier misses it; the Kotlin
     // metadata does not. Reads the classes from the plugin's own compile classpath.
     register<JavaExec>("kotlinVisibility") {
