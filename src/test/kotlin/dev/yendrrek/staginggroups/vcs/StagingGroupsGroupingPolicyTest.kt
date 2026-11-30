@@ -1,6 +1,7 @@
 package dev.yendrrek.staginggroups.vcs
 
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vcs.changes.ChangeListManager
 import com.intellij.openapi.vcs.changes.ui.ChangeListRemoteState
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserChangeListNode
@@ -148,7 +149,7 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
     fun `test a changes tree outside the staging area shows no groups`() {
         val paths = files.map { VcsUtil.getFilePath(it, false) }
         val plain = TreeModelBuilder.buildFromFilePaths(project, grouping(StagingGroupsGroupingPolicy.KEY), paths).root as ChangesBrowserNode<*>
-        assertEquals(files.sorted(), plain.iterateNodeChildren().map { it.textPresentation }.toList().sorted())
+        assertEquals(files.sorted(), plain.iterateNodeChildren().map { it.text() }.toList().sorted())
 
         val active = ChangeListManager.getInstance(project).defaultChangeList
         val changelist = ChangesBrowserChangeListNode(project, active, ChangeListRemoteState())
@@ -156,7 +157,7 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
         builder.insertSubtreeRoot(changelist)
         builder.setFilePaths(listOf(VcsUtil.getFilePath("/p/src/Foo.kt", false)), changelist)
         builder.build()
-        assertEquals(listOf("/p/src/Foo.kt"), changelist.iterateNodeChildren().map { it.textPresentation }.toList())
+        assertEquals(listOf("/p/src/Foo.kt"), changelist.iterateNodeChildren().map { it.text() }.toList())
     }
 
     fun `test the toggle action uses the policy's key`() {
@@ -202,12 +203,15 @@ class StagingGroupsGroupingPolicyTest : BasePlatformTestCase() {
     private fun render(root: ChangesBrowserNode<*>): String = buildString {
         fun walk(node: ChangesBrowserNode<*>, depth: Int) {
             node.iterateNodeChildren().forEach { child ->
-                appendLine("  ".repeat(depth) + child.textPresentation)
+                appendLine("  ".repeat(depth) + child.text())
                 walk(child, depth + 1)
             }
         }
         walk(root, 0)
     }.trimEnd()
+
+    /** The node's text with `/` separators: a path node renders the system's own, `\` on Windows. */
+    private fun ChangesBrowserNode<*>.text(): String = FileUtil.toSystemIndependentName(textPresentation)
 
     /** A staging area section, such as *Unstaged*, as the staging area's tree builds it: its kind is its user object. */
     private class SectionNode(private val kind: NodeKind) : ChangesBrowserNode<NodeKind>(kind) {

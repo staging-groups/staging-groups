@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
@@ -167,6 +169,11 @@ tasks {
         // stops the JVM warning about it on every run.
         jvmArgs("-Xshare:off")
         systemProperty("java.util.logging.config.file", layout.projectDirectory.file("src/test/logging.properties").asFile.absolutePath)
+        // A failure's expected and actual values in the log, where CI shows nothing else.
+        testLogging {
+            events(TestLogEvent.FAILED)
+            exceptionFormat = TestExceptionFormat.FULL
+        }
     }
 
     // One release per line, matching what verifyPlugin checks.
