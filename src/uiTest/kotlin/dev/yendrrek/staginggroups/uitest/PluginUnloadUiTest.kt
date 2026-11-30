@@ -9,6 +9,7 @@ import com.intellij.remoterobot.utils.waitFor
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -36,6 +37,7 @@ class PluginUnloadUiTest {
 
     @AfterEach
     fun tearDown(robot: RemoteRobot) {
+        robot.setGroupByStagingGroups(false)
         robot.closeAllEditors()
         robot.activateCommitToolWindow()
         robot.setStagingTreeGrouping("staging-groups", false)
@@ -97,6 +99,30 @@ class PluginUnloadUiTest {
             )
             assertEquals(listOf("Feature A", "Docs"), robot.stagingGroupList())
             assertEquals(mapOf("src/Bar.kt" to "Docs", "src/Foo.kt" to "Feature A"), robot.stagingGroupAssignments())
+        } finally {
+            if (unloaded) robot.reloadStagingGroups()
+        }
+    }
+
+    @Test
+    fun `enabling groups by staging group a staging tree built while the plugin was disabled`(robot: RemoteRobot) {
+        robot.setGroupByStagingGroups(true)
+        var unloaded = false
+        try {
+            unloaded = robot.unloadStagingGroups().startsWith("unloaded")
+            assertTrue(unloaded, "the platform refused to unload Staging Groups")
+            // What a restart with the plugin disabled or uninstalled leaves: a staging tree built
+            // without the plugin's grouping.
+            robot.setStagingAreaEnabled(false)
+            robot.changesTree()
+            robot.setStagingAreaEnabled(true)
+            robot.stagingTree()
+
+            unloaded = false
+            assertEquals(true, robot.reloadStagingGroups(), "Staging Groups could not be loaded back")
+            waitFor(Duration.ofSeconds(10), Duration.ofMillis(100), "the staging tree to group by staging group") {
+                "staging-groups" in robot.stagingTreeGroupingKeys()
+            }
         } finally {
             if (unloaded) robot.reloadStagingGroups()
         }

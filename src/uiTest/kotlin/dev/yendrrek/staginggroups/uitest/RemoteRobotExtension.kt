@@ -45,9 +45,9 @@ class RemoteRobotExtension : BeforeTestExecutionCallback, AfterTestExecutionCall
             """,
             true,
         )
-        // Only DefaultGroupingUiTest lets the plugin tick Staging Groups by default: elsewhere it
+        // Only the tests of the default grouping let the plugin tick Staging Groups: elsewhere it
         // would happen at a moment the test does not control.
-        remoteRobot.setDefaultGroupingApplied("git-staging-area")
+        remoteRobot.setGroupByStagingGroups(false)
     }
 
     override fun afterTestExecution(context: ExtensionContext) {

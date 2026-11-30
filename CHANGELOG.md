@@ -12,8 +12,9 @@
 - **Group By | Staging Groups** shows each group as a node under *Unstaged*, and *Staged* as one
   list: staged files already make the next commit, and keep their group for when they are
   unstaged. The setting **Show staging groups under Staged** shows the groups there too. Stage,
-  unstage or roll back a whole group from its node. It is ticked the first time the staging area
-  shows in a project; unticked, it stays off. *Unstaged* lists every group, empty ones too.
+  unstage or roll back a whole group from its node. It is ticked by default, also after the plugin
+  is installed or enabled without a restart; unticked, it stays off. *Unstaged* lists every group,
+  empty ones too.
 - **Staging Group** context menu in the staging area, the Project view and editor tabs: assign files to a group, move them to a new group, take files out of their group. A folder
   stands for the changed files under it.
 - **Ctrl+Alt+Shift+F6** (**⌘⌥⇧F6** on macOS) opens the **Staging Group** menu as a popup for the

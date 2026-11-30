@@ -58,10 +58,10 @@ class PersistenceTest : BasePlatformTestCase() {
         assertEquals(sample, XmlSerializer.deserialize(element, GroupsState::class.java))
     }
 
-    fun `test settings survive serialisation and default to clean-up off and no default grouping applied`() {
-        assertEquals(SettingsState(autoCleanup = false, showGroupsUnderStaged = false, defaultGroupingApplied = emptySet()), SettingsState())
+    fun `test settings survive serialisation and default to clean-up off and grouping by staging group`() {
+        assertEquals(SettingsState(autoCleanup = false, showGroupsUnderStaged = false, groupByStagingGroups = true), SettingsState())
 
-        val changed = SettingsState(autoCleanup = true, showGroupsUnderStaged = true, defaultGroupingApplied = setOf("changelists", "git-staging-area"))
+        val changed = SettingsState(autoCleanup = true, showGroupsUnderStaged = true, groupByStagingGroups = false)
         val element = XmlSerializer.serialize(changed)
 
         assertEquals(changed, XmlSerializer.deserialize(element, SettingsState::class.java))
@@ -71,7 +71,7 @@ class PersistenceTest : BasePlatformTestCase() {
         val element = JDOMUtil.load(javaClass.getResourceAsStream("/saved-state/StagingGroupsSettings.xml")!!)
 
         assertEquals(
-            SettingsState(autoCleanup = true, showGroupsUnderStaged = true, defaultGroupingApplied = setOf("changelists", "git-staging-area")),
+            SettingsState(autoCleanup = true, showGroupsUnderStaged = true, groupByStagingGroups = false),
             XmlSerializer.deserialize(element, SettingsState::class.java),
         )
     }

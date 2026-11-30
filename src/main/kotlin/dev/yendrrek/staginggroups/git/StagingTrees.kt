@@ -10,9 +10,6 @@ import git4idea.index.ui.GitStageTree
 /** The staging area's trees, where the plugin shows its groups and adds its menu. */
 internal object StagingTrees {
 
-    /** Names the staging area's tree in the plugin's saved settings: never change it. */
-    const val VIEW_ID = "git-staging-area"
-
     /** The tool windows the staging area can show in, depending on the IDE's layout. */
     private val TOOL_WINDOW_IDS = listOf(ToolWindowId.COMMIT, ToolWindowId.VCS)
 

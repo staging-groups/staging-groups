@@ -13,13 +13,16 @@ import dev.yendrrek.staginggroups.settings.StagingGroupsSettings
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Ticks **Group By | Staging Groups** in the staging area the first time it shows in a project, once:
- * unticked afterwards, it stays off. Without groups it changes nothing in the tree, and off by
- * default the staging groups seem not to work.
+ * Ticks **Group By | Staging Groups** in the staging area unless the user unticked it there
+ * ([SettingsState.groupByStagingGroups][dev.yendrrek.staginggroups.settings.SettingsState.groupByStagingGroups]).
+ * Without groups it changes nothing in the tree, and off by default the staging groups seem not to
+ * work.
  *
- * The platform has no default for a grouping, nor an event for a new changes tree. Checks the trees
- * when the Commit tool window shows, and when the commit mode switches to the staging area, which
- * builds its tree.
+ * The platform keeps a tree's grouping only while the plugin is loaded: a tree built without the
+ * plugin drops it, and unloading the plugin takes it off. The platform has no default for a grouping,
+ * nor an event for a new changes tree. Checks the trees when the plugin starts in a project, when the
+ * Commit tool window shows, and when the commit mode switches to the staging area, which builds its
+ * tree.
  */
 @Service(Service.Level.PROJECT)
 class DefaultGrouping(private val project: Project) : Disposable {
@@ -39,11 +42,13 @@ class DefaultGrouping(private val project: Project) : Disposable {
     }
 
     private fun apply() {
-        val settings = StagingGroupsSettings.getInstance(project)
-        if (StagingTrees.VIEW_ID in settings.snapshot().defaultGroupingApplied) return
-        val grouping = StagingTrees.find(project).map { it.groupingSupport }.firstOrNull { it.isAvailable(StagingGroupsGroupingPolicy.KEY) } ?: return
-        grouping.set(StagingGroupsGroupingPolicy.KEY, true)
-        settings.update { it.copy(defaultGroupingApplied = it.defaultGroupingApplied + StagingTrees.VIEW_ID) }
+        if (!StagingGroupsSettings.getInstance(project).snapshot().groupByStagingGroups) return
+        for (tree in StagingTrees.find(project)) {
+            val grouping = tree.groupingSupport
+            if (grouping.isAvailable(StagingGroupsGroupingPolicy.KEY) && !grouping.get(StagingGroupsGroupingPolicy.KEY)) {
+                grouping.set(StagingGroupsGroupingPolicy.KEY, true)
+            }
+        }
     }
 
     override fun dispose() {}

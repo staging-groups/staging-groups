@@ -94,7 +94,7 @@ fun RemoteRobot.setRemoveCommittedFiles(enabled: Boolean) {
         $PLUGIN_PRELUDE
         companion('dev.yendrrek.staginggroups.settings.StagingGroupsSettings').getInstance(project).update(
             new Packages.kotlin.jvm.functions.Function1({
-                invoke: function (state) { return state.copy($enabled, state.showGroupsUnderStaged, state.defaultGroupingApplied) }
+                invoke: function (state) { return state.copy($enabled, state.showGroupsUnderStaged, state.groupByStagingGroups) }
             })
         )
         """,
@@ -103,17 +103,16 @@ fun RemoteRobot.setRemoveCommittedFiles(enabled: Boolean) {
 }
 
 /**
- * Saves the trees, by view ID, that the plugin has already grouped by staging group by default. The
- * staging area's tree, `git-staging-area`, is grouped the next time it shows unless listed.
+ * Saves the user's choice of **Group By | Staging Groups** as [enabled]. While it is on, the plugin
+ * ticks Staging Groups in the staging tree whenever the tree shows.
  */
-fun RemoteRobot.setDefaultGroupingApplied(vararg viewIds: String) {
-    val ids = viewIds.joinToString(", ") { "'$it'" }
+fun RemoteRobot.setGroupByStagingGroups(enabled: Boolean) {
     runJs(
         """
         $PLUGIN_PRELUDE
         companion('dev.yendrrek.staginggroups.settings.StagingGroupsSettings').getInstance(project).update(
             new Packages.kotlin.jvm.functions.Function1({
-                invoke: function (state) { return state.copy(state.autoCleanup, state.showGroupsUnderStaged, java.util.Set.of($ids)) }
+                invoke: function (state) { return state.copy(state.autoCleanup, state.showGroupsUnderStaged, $enabled) }
             })
         )
         """,
@@ -128,7 +127,7 @@ fun RemoteRobot.setShowGroupsUnderStaged(enabled: Boolean) {
         $PLUGIN_PRELUDE
         companion('dev.yendrrek.staginggroups.settings.StagingGroupsSettings').getInstance(project).update(
             new Packages.kotlin.jvm.functions.Function1({
-                invoke: function (state) { return state.copy(state.autoCleanup, $enabled, state.defaultGroupingApplied) }
+                invoke: function (state) { return state.copy(state.autoCleanup, $enabled, state.groupByStagingGroups) }
             })
         )
         """,

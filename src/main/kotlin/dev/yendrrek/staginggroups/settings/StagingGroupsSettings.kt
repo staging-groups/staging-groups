@@ -8,13 +8,12 @@ import com.intellij.openapi.components.StoragePathMacros
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.util.xmlb.annotations.OptionTag
-import com.intellij.util.xmlb.annotations.XCollection
 import dev.yendrrek.staginggroups.state.StagingGroupsListener
 
 /**
  * Persisted Staging Groups settings. [autoCleanup] is **Remove committed files from staging groups**,
- * [showGroupsUnderStaged] is **Show staging groups under Staged**. [defaultGroupingApplied] names the
- * trees already grouped by staging group by default, by `StagingTrees.VIEW_ID`.
+ * [showGroupsUnderStaged] is **Show staging groups under Staged**. [groupByStagingGroups] is the user's
+ * last choice of **Group By | Staging Groups** in the staging area, on until they untick it.
  *
  * Persisted: never rename this class or its properties, or change their XML names. The annotations
  * are what make the platform's serialiser store these final fields.
@@ -22,8 +21,7 @@ import dev.yendrrek.staginggroups.state.StagingGroupsListener
 data class SettingsState(
     @field:OptionTag("autoCleanup") @JvmField val autoCleanup: Boolean = false,
     @field:OptionTag("showGroupsUnderStaged") @JvmField val showGroupsUnderStaged: Boolean = false,
-    @field:XCollection(propertyElementName = "defaultGroupingApplied", elementName = "view", valueAttributeName = "id")
-    @JvmField val defaultGroupingApplied: Set<String> = emptySet(),
+    @field:OptionTag("groupByStagingGroups") @JvmField val groupByStagingGroups: Boolean = true,
 )
 
 /**
