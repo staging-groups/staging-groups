@@ -41,4 +41,8 @@ jobs:
         shell: bash
 
   verify-plugin:
+    # After build, whose Linux job saves the Gradle cache the verify jobs restore. Started alongside
+    # it, they find no cache after a build file changes, all download every dependency at once, and
+    # Maven Central answers 429 Too Many Requests.
+    needs: build
     uses: ./.github/workflows/verify-plugin.yml
