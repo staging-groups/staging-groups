@@ -38,6 +38,30 @@ env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 DISPLAY=:99 ./gradlew runIdeForUiTes
 - A list popup, such as a table cell's drop-down, ignores remote-robot's clicks. Choose an item by
   typing its text, which filters the list, then pressing Enter.
 
+## Release
+
+Work on `dev`, the default branch. `pluginVersion` there is always `X.Y.Z-SNAPSHOT`, the version
+the next release takes by default.
+
+1. Check `[Unreleased]` in `CHANGELOG.md` lists the changes.
+2. Run `scripts/release.sh [patch|minor|major|X.Y.Z]` on a clean `dev` in sync with `origin/dev`
+   (`--dry-run` prints the versions only). With no argument it releases the snapshot's version.
+   It stamps the changelog, runs `verifyPlugin`, fast-forwards `master`, waits for Build, pushes the
+   `v<version>` tag, then moves `dev` to the next patch `-SNAPSHOT`.
+3. The tag starts the Publish workflow: verify, build, sign, keep the signed zip as the
+   `signed-plugin` artifact, and upload it to Marketplace.
+
+Publish uploads only while the plugin is listed on Marketplace. Until then it warns and stops after
+signing: upload the `signed-plugin` artifact at <https://plugins.jetbrains.com/plugin/add>.
+
+The signing and upload secrets (`CERTIFICATE_CHAIN`, `PRIVATE_KEY`, `PRIVATE_KEY_PASSWORD`,
+`PUBLISH_TOKEN`) live in the `marketplace` GitHub environment, which admits only `v*` tags.
+`publishPlugin` is set to upload the signed zip only: by default it falls back to the unsigned one
+whenever `signPlugin` did no work in the same build.
+
+Withdraw a mistaken tag with `git push origin :refs/tags/vX.Y.Z` and `git tag -d vX.Y.Z`, then
+cancel the Publish run.
+
 ## Verify a platform API
 
 Never guess a platform signature. No sources jar is downloaded, so inspect the extracted IDE with

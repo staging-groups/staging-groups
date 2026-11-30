@@ -1,0 +1,117 @@
+name: Publish
+
+# Runs on a v<version> tag, which scripts/release.sh pushes once Build has passed on master. The tag
+# push is the release gate.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  # Re-verify: a tag may point at a commit Build never checked.
+  verify-plugin:
+    uses: ./.github/workflows/verify-plugin.yml
+
+  publish:
+    needs: verify-plugin
+    runs-on: ubuntu-latest
+    # Holds the signing and upload secrets, and admits only v* tags.
+    environment: marketplace
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Basic caching is MIT-licensed. The default, enhanced caching, is proprietary and needs
+          # Gradle's Terms of Use accepted (see DISTRIBUTION.md in gradle/actions).
+          cache-provider: basic
+
+      - name: Check the tag matches pluginVersion
+        shell: bash
+        run: |
+          version=$(sed -n 's/^pluginVersion *= *//p' gradle.properties | tr -d '[:space:]')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pluginVersion $version in gradle.properties"
+            exit 1
+          fi
+
+      - run: ./gradlew build
+        shell: bash
+
+      # signPlugin skips itself, and still succeeds, when its secrets are empty, so an unsigned zip
+      # would go out. Fail before it runs.
+      - name: Check signing secrets
+        shell: bash
+        env:
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in CERTIFICATE_CHAIN PRIVATE_KEY PRIVATE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name in the marketplace environment is empty or not set"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - run: ./gradlew signPlugin
+        shell: bash
+        env:
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+
+      - name: Keep the signed zip
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-plugin
+          path: build/distributions/*-signed.zip
+          if-no-files-found: error
+
+      # The Marketplace API only adds versions to a listed plugin: the first version is uploaded by
+      # hand through the web UI, from the signed-plugin artifact above.
+      - name: Check the plugin is listed on Marketplace
+        id: listing
+        shell: bash
+        run: |
+          id=$(sed -n 's|.*<id>\(.*\)</id>.*|\1|p' src/main/resources/META-INF/plugin.xml | head -1)
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://plugins.jetbrains.com/api/plugins/intellij/$id")
+          case "$status" in
+            200) echo "listed=true" >> "$GITHUB_OUTPUT" ;;
+            404)
+              echo "listed=false" >> "$GITHUB_OUTPUT"
+              echo "::warning::$id is not listed on Marketplace, so nothing was uploaded. Upload the signed-plugin artifact at https://plugins.jetbrains.com/plugin/add; later releases publish automatically once it is approved."
+              ;;
+            *) echo "::error::Marketplace answered HTTP $status for $id"; exit 1 ;;
+          esac
+
+      - name: Check the upload token
+        if: steps.listing.outputs.listed == 'true'
+        shell: bash
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          if [ -z "$PUBLISH_TOKEN" ]; then
+            echo "::error::Secret PUBLISH_TOKEN in the marketplace environment is empty or not set"
+            exit 1
+          fi
+
+      # The signing variables too: without them signPlugin skips itself and publishPlugin, which
+      # uploads only the signed zip, skips as well.
+      - name: Publish to Marketplace
+        if: steps.listing.outputs.listed == 'true'
+        run: ./gradlew publishPlugin
+        shell: bash
+        env:
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}

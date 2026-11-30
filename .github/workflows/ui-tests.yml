@@ -1,0 +1,63 @@
+name: UI Tests
+
+# Manual only, and a debugging aid rather than a release gate: the release gate is a local
+# `./gradlew uiTest` (see CLAUDE.md). The sandbox runs on Xvfb, as it does locally.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DISPLAY: ':99'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Basic caching is MIT-licensed. The default, enhanced caching, is proprietary and needs
+          # Gradle's Terms of Use accepted (see DISTRIBUTION.md in gradle/actions).
+          cache-provider: basic
+          cache-read-only: true
+
+      - name: Start Xvfb
+        run: |
+          command -v Xvfb > /dev/null || { sudo apt-get update && sudo apt-get install -y xvfb; }
+          Xvfb :99 -screen 0 1920x1080x24 &
+
+      # A long-lived IDE process, backgrounded, polled for readiness, then driven.
+      - name: Start the sandbox IDE
+        run: ./gradlew runIdeForUiTests &
+
+      - name: Wait for robot-server on :8082
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8082 > /dev/null; then
+              echo "robot-server is up"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "robot-server never came up after 10 minutes" >&2
+          exit 1
+
+      - name: Run UI tests
+        run: ./gradlew uiTest
+
+      - name: Upload UI test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-reports
+          path: |
+            build/reports/tests/uiTest
+            build/reports/ui-test
+            .intellijPlatform/sandbox/**/log*/idea.log
+          retention-days: 14

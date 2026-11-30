@@ -181,6 +181,13 @@ tasks {
         }
     }
 
+    // Always the signed zip; without one there is nothing to upload. By default publishPlugin takes
+    // the unsigned zip whenever signPlugin did no work in the same build: skipped for missing
+    // secrets, up to date, or restored from the build cache.
+    publishPlugin {
+        archiveFiles.setFrom(signPlugin.flatMap { it.signedArchiveFile })
+    }
+
     // Start `runIdeForUiTests` in the background first, then run this against it.
     register<Test>("uiTest") {
         description = "Runs remote-robot UI tests against a `runIdeForUiTests` IDE started separately."
