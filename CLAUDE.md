@@ -40,8 +40,9 @@ env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 DISPLAY=:99 ./gradlew runIdeForUiTes
 
 ### Capture the Marketplace screenshots
 
-`./gradlew listingScreenshots` saves the listing screenshots to `build/reports/ui-test/listing/`,
-from a shop project that `src/uiTest/fixture/create-listing-changes.sh` puts into the fixture.
+`./gradlew listingScreenshots` saves the listing screenshots, in the light and dark themes, to
+`build/reports/ui-test/listing/`, from a shop project that
+`src/uiTest/fixture/create-listing-changes.sh` puts into the fixture.
 Start the sandbox with `env -u JAVA_TOOL_OPTIONS`, or the IDE's warning about the variable shows in
 them. Copy the ones to publish to `assets/marketplace/`.
 

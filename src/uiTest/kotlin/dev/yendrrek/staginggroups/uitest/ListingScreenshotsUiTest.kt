@@ -2,23 +2,28 @@ package dev.yendrrek.staginggroups.uitest
 
 import com.intellij.remoterobot.RemoteRobot
 import com.intellij.remoterobot.utils.Keyboard
+import com.intellij.remoterobot.utils.waitFor
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
+import java.time.Duration
 import javax.imageio.ImageIO
 
 /**
  * Captures the Marketplace listing screenshots into `build/reports/ui-test/listing/`, from a small
- * shop project with staging groups. Runs only from `./gradlew listingScreenshots`.
+ * shop project with staging groups, in the default light and dark themes. Runs only from
+ * `./gradlew listingScreenshots`.
  */
 @ExtendWith(RemoteRobotExtension::class)
 class ListingScreenshotsUiTest {
 
     private val enabled = System.getProperty("staginggroups.listingScreenshots") == "true"
     private var previousEditorScheme: String? = null
+    private var previousTheme: String? = null
 
     @BeforeEach
     fun setUp(robot: RemoteRobot) {
@@ -56,6 +61,7 @@ class ListingScreenshotsUiTest {
         if (!enabled) return
         repeat(3) { Keyboard(robot).escape() }
         robot.closeAllEditors()
+        previousTheme?.let { robot.setTheme(it) }
         previousEditorScheme?.let { robot.setEditorScheme(it) }
         robot.setStagingTreeGrouping("staging-groups", false)
         robot.setStagingTreeGrouping("directory", true)
@@ -63,13 +69,17 @@ class ListingScreenshotsUiTest {
         robot.resetFixtureRepo()
     }
 
-    @Test
-    fun `staging groups in the staging area`(robot: RemoteRobot) {
-        robot.saveListingScreenshot("1-staging-groups")
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["light", "dark"])
+    fun `staging groups in the staging area`(theme: String, robot: RemoteRobot) {
+        robot.useTheme(theme)
+        robot.saveListingScreenshot(listingName("1-staging-groups", theme))
     }
 
-    @Test
-    fun `the Staging Group menu`(robot: RemoteRobot) {
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["light", "dark"])
+    fun `the Staging Group menu`(theme: String, robot: RemoteRobot) {
+        robot.useTheme(theme)
         val tree = robot.stagingTree()
         tree.rightClickRow(tree.rowIndex("Order.kt $SHOP/checkout"))
         robot.showingComponent("//div[@class='ActionMenu' and @text='Staging Group']").click()
@@ -78,7 +88,101 @@ class ListingScreenshotsUiTest {
             "component.getParent().getInvoker() instanceof javax.swing.JMenu" +
                 " && String(component.getParent().getInvoker().getText()) == 'Staging Group'",
         )
-        robot.saveListingScreenshot("2-staging-group-menu")
+        robot.saveListingScreenshot(listingName("2-staging-group-menu", theme))
+    }
+
+    /** The light screenshots keep their published names; the dark ones end in `-dark`. */
+    private fun listingName(name: String, theme: String) = if (theme == "dark") "$name-dark" else name
+
+    /** Switches to the IDE's default light or dark theme with its editor scheme. */
+    private fun RemoteRobot.useTheme(theme: String) {
+        previousTheme = setTheme(theme)
+        setEditorScheme(null)
+        waitForEditorHighlighting()
+        hideAnalysisStatus()
+    }
+
+    /**
+     * Waits for indexing and the open editor's highlighting to finish: until then the editor shows a
+     * loading spinner, an "OFF" highlighting badge, or code without its colours.
+     */
+    private fun RemoteRobot.waitForEditorHighlighting() {
+        waitFor(Duration.ofMinutes(2), Duration.ofMillis(500), "indexing and editor highlighting to finish") {
+            callJs(
+                """
+                importClass(com.intellij.openapi.project.ProjectManager)
+                importClass(com.intellij.openapi.project.DumbService)
+                importClass(com.intellij.openapi.fileEditor.FileEditorManager)
+                importClass(com.intellij.codeInsight.daemon.impl.DaemonCodeAnalyzerEx)
+                var project = ProjectManager.getInstance().getOpenProjects()[0]
+                var editors = FileEditorManager.getInstance(project).getSelectedEditors()
+                var done = !DumbService.isDumb(project) && editors.length > 0
+                for (var i = 0; done && i < editors.length; i++) {
+                    done = DaemonCodeAnalyzerEx.isHighlightingCompleted(editors[i], project)
+                }
+                done
+                """,
+                true,
+            )
+        }
+    }
+
+    /**
+     * Sets the IDE theme to the default light or dark one, or to the theme with id [theme] otherwise,
+     * and returns the id of the theme it replaced.
+     */
+    private fun RemoteRobot.setTheme(theme: String): String = callJs(
+        """
+        importClass(com.intellij.ide.ui.LafManager)
+        var manager = LafManager.getInstance()
+        var previous = String(manager.getCurrentUIThemeLookAndFeel().getId())
+        var requested = '$theme'
+        var laf = requested == 'light' ? manager.getDefaultLightLaf()
+            : requested == 'dark' ? manager.getDefaultDarkLaf()
+            : manager.findLaf(requested)
+        if (String(laf.getId()) != previous) {
+            manager.setCurrentLookAndFeel(laf, false)
+            manager.updateUI()
+        }
+        previous
+        """,
+        true,
+    )
+
+    /**
+     * Hides the open editor's code analysis status. The fixture has no module, so analysis is off for
+     * its files and the status reads "OFF".
+     */
+    private fun RemoteRobot.hideAnalysisStatus() {
+        runJs(
+            """
+            importClass(com.intellij.openapi.project.ProjectManager)
+            importClass(com.intellij.openapi.fileEditor.FileEditorManager)
+            var project = ProjectManager.getInstance().getOpenProjects()[0]
+            FileEditorManager.getInstance(project).getSelectedTextEditor().getMarkupModel().setTrafficLightIconVisible(false)
+            """,
+            true,
+        )
+        waitFor(Duration.ofSeconds(10), Duration.ofMillis(200), "the code analysis status to hide") {
+            callJs(
+                """
+                function showing(c) {
+                    if (!c.isShowing()) return false
+                    if (String(c.getClass().getName()).indexOf('TrafficLightButton') >= 0) return true
+                    if (c instanceof java.awt.Container) {
+                        var children = c.getComponents()
+                        for (var i = 0; i < children.length; i++) if (showing(children[i])) return true
+                    }
+                    return false
+                }
+                var windows = java.awt.Window.getWindows()
+                var found = false
+                for (var i = 0; !found && i < windows.length; i++) found = showing(windows[i])
+                !found
+                """,
+                true,
+            )
+        }
     }
 
     /**
