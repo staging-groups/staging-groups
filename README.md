@@ -180,9 +180,12 @@ would mean replacing that handler through undocumented internals, which any IDE 
 taking the platform's own drag-to-stage with it. Use **Ctrl+Alt+Shift+F6** instead: it works on the
 same selection a drag would.
 
-### Empty groups need a file under Unstaged
+### Groups hide while nothing is unstaged
 
-Empty groups show only while *Unstaged* holds at least one file.
+Staging all your changes hides the groups from *Unstaged*, empty ones included: the platform removes
+the empty section, and the groups sit inside it. They stay saved in the settings and show again with
+the next unstaged change. With **Show staging groups under Staged** ticked, groups holding staged
+files still show under *Staged*.
 
 ### Re-enabling after a disable can need a restart
 
